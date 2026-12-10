@@ -45,6 +45,11 @@ Use a suitable antenna or load on the correct RF port before transmitting. Radio
 
 ## Roadmap
 
+For small, independently verifiable implementation tasks, dependencies, and
+parallel work boundaries, see the [development plan](docs/development-plan.md).
+The [reuse inventory](docs/reuse-inventory.md) records upstream candidates and
+their integration risks. The numbered ADRs describe decisions, not tasks.
+
 1. Pin upstream revisions and establish a reproducible build and licensing baseline.
 2. Bring up the Wio-LR2021 hardware and measure resource and power baselines.
 3. Test multi-SF reception using real Meshtastic and MeshCore packets.

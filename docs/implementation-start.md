@@ -1,5 +1,10 @@
 # Implementation starting point
 
+For the task-by-task execution order and parallel work boundaries, use the
+[development plan](development-plan.md). The gates below remain the
+authoritative milestones and acceptance criteria; tasks may be prepared in
+parallel, but a milestone is not passed without its required evidence.
+
 This document defines the first development gates. It does not claim that
 the firmware, a supported board build or any hardware test already exists.
 The Wio-LR2021 Dev Kit is the reference board; Meshtastic `CLIENT` and the

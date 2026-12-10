@@ -347,6 +347,11 @@ Each deferral has a closing milestone; do not use “to be decided” without re
 
 ## Implementation order
 
+Use `docs/development-plan.md` for granular task IDs, dependencies, parallel
+work boundaries and acceptance checks. ADR numbers describe decisions, not
+implementation tasks. The milestones and requirements below remain
+authoritative when interpreting the plan.
+
 Do not attempt to integrate both protocols all at once. Work through verifiable milestones:
 
 1. **Inventory and baseline**: document schematic/pins, LR2021 ROM version, pinned upstream versions, reproducible toolchain and actual options for restoring factory firmware.
