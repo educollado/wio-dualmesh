@@ -1,0 +1,28 @@
+LR2021-LoRa
+============
+
+Copyright (C) 2026 LR2021-LoRa contributors.
+
+This project is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your
+option) any later version.
+
+This project is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+in the LICENSE file for details.
+
+Copyright in individual contributions remains with their respective
+authors unless explicitly stated otherwise. The Git history is the
+authoritative record of contributions.
+
+This project is expected to incorporate or interface with third-party
+software. Required attributions and license information are maintained in
+THIRD_PARTY_NOTICES.md. Source files or dependency directories may contain
+additional notices that also apply and must not be removed.
+
+Meshtastic, MeshCore, RadioLib, Semtech, Seeed Studio and Espressif names
+are used only to identify compatible projects, protocols, components or
+hardware. This project is not endorsed by or affiliated with those projects
+or companies unless explicitly stated.
