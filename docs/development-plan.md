@@ -97,13 +97,13 @@ semicolon. Dependencies refer to the numeric part of `WDM-` IDs.
 | ID | Small task and completion check | Needs | Mode |
 | --- | --- | --- | --- |
 | WDM-001 | List target board revision, ports, pinout and official recovery references; record sources and unknowns. | — | D |
-| WDM-002 | Inventory Meshtastic, MeshCore, RadioLib and board candidates; document seams and license risks. | — | D |
-| WDM-003 | Select candidate immutable upstream commits and compatible toolchains; record exact versions and why. | 002 | D |
+| WDM-002 | Inventory Meshtastic, MeshCore, RadioLib, Jentastic/Nexus with JenCore and board candidates; document seams, bridge behavior and GPL/AGPL license risks. | — | D |
+| WDM-003 | Select candidate immutable upstream commits and compatible toolchains; include Jentastic and all nested revisions in the Gate-0 comparison, and record exact versions and why. | 002 | D |
 | WDM-004 | Map selected upstream licenses and redistribution duties; identify unresolved transitive licenses. | 003 | D |
 | WDM-005 | Record reproducible retrieval and build instructions; a second clean checkout can fetch the same inputs. | 003 | H |
-| WDM-006 | Build the selected unmodified Meshtastic baseline on a supported reference target; retain command and result. | 005 | H |
-| WDM-007 | Build the selected unmodified MeshCore repeater baseline on a supported reference target; retain command and result. | 005 | H |
-| WDM-008 | Audit upstream radio, storage, lifecycle and BLE hooks; list required adaptations and conflicts. | 006, 007 | D |
+| WDM-006 | Build the selected unmodified Meshtastic baseline and the pinned Jentastic candidate on supported reference targets; retain commands, results and exact dependency reports. | 005 | H |
+| WDM-007 | Build the selected unmodified MeshCore repeater baseline and identify the corresponding JenCore behavior in the pinned candidate; retain commands and results. | 005 | H |
+| WDM-008 | Audit upstream and Jentastic/JenCore radio, storage, lifecycle, BLE, MeshCore administration and bridge hooks; map provenance and update seams for both protocols, and list adaptations and conflicts, including how v1 disables Reticulum and all cross-protocol bridging. | 006, 007 | D |
 | WDM-009 | Define packet, metadata and bounded-buffer ownership contract; compile a small contract test. | 008 | H |
 | WDM-010 | Define radio operations, interrupts, RX/TX completion and exclusive-ownership contract; fake implementation compiles. | 009 | H |
 | WDM-011 | Define time, persistent budget and configuration transaction contracts; fake implementations compile. | 009 | H |
@@ -111,8 +111,8 @@ semicolon. Dependencies refer to the numeric part of `WDM-` IDs.
 | WDM-013 | Create minimal host test runner and deterministic fake clock; demonstrate one passing and one detected failing test. | 009 | H |
 | WDM-014 | Set up CI for clean host build, tests and formatting; verify it fails on a deliberately failing test in a disposable branch. | 013 | H |
 | WDM-015 | Create integration skeleton using only pinned dependencies and contracts; clean build reports versions. | 010, 011, 012 | H |
-| WDM-016 | Link both selected real stacks and one RadioLib in a minimal target build; record flash/RAM, duplicate symbols, BLE and radio-ownership obstacles; on failure revisit ADR-0001. | 006, 007, 008, 015 | H |
-| WDM-017 | Document radio-safe bench setup, antenna/load and recovery; TX remains off by default. | 001 | D |
+| WDM-016 | Compare a minimal direct dual-stack build with the pinned Jentastic/JenCore candidate; record flash/RAM, duplicate symbols, BLE, full repeater feature coverage, licensing and radio-ownership obstacles. Select neither from feature claims alone; update ADR-0001 with evidence. | 006, 007, 008, 015 | H |
+| WDM-017 | Document radio-safe bench setup, antenna/load, cables/adapters, the available 868 MHz cavity filter and recovery; distinguish the filter from a load/attenuator and keep TX off by default. | 001 | D |
 | WDM-018 | Select provisional board build definition and flash procedure from verified sources; document uncertainty and reversibility. | 001, 005 | D |
 | WDM-019 | Record selected sources, license obligations and patch strategy in notices; no unrelated code is copied. | 004 | D |
 | WDM-020 | Review gate-0 reproducibility from a clean checkout; record commands, revisions and unresolved risks. | 014, 016, 017, 018, 019 | H |
@@ -130,7 +130,7 @@ experiments or assume transmit parameters are legal.
 | WDM-024 | Verify interrupt wiring and TCXO/power sequencing; capture expected transitions. | 023 | B |
 | WDM-025 | Check USB flashing and reversible recovery after a deliberately bad application image; document procedure. | 021 | B |
 | WDM-026 | Measure boot/idle RAM, flash and stack headroom; record tools and baseline. | 021 | B |
-| WDM-027 | Measure board current in defined idle/RX conditions and peripheral states; record instrument, supply and settings. | 023, 024 | B |
+| WDM-027 | Measure board current in defined idle/RX conditions and peripheral states; record instrument, supply, settings and whether the external cavity filter is bypassed or installed. | 023, 024 | B |
 | WDM-028 | Review gate-1 evidence, safe RF prerequisites and known hardware differences. | 022, 024, 025, 026, 027 | D |
 
 ## 2. LR2021 multi-SF feasibility
@@ -141,14 +141,14 @@ explicitly validated local limits.
 
 | ID | Small task and completion check | Needs | Mode |
 | --- | --- | --- | --- |
-| WDM-029 | Record actual reference profiles: frequency, BW, SF, CR, sync, header, CRC, IQ and preamble; cite provenance and unknowns. | 002, 017 | D |
+| WDM-029 | Record actual reference profiles: frequency, BW, SF, CR, sync, header, CRC, IQ and preamble; cite provenance and unknowns. Record the cavity-filter vendor data separately from a measured response at 869.618 MHz. | 002, 017 | D |
 | WDM-030 | Audit selected RadioLib LR2021 multi-SF limits and per-detector configuration against those profiles; document incompatible or unknown settings. | 003, 029 | D |
 | WDM-031 | Check whether chosen RadioLib exposes the received detector/SF; document a testable upstream API or minimal proposed patch and ambiguous-packet behavior. | 003, 030 | D |
 | WDM-032 | Prepare a TX-disabled radio harness and evidence template with fake inputs; verify no path transmits at boot. | 010, 013, 030 | H |
 | WDM-033 | Receive known Meshtastic reference packets alone; record profiles, counts and classification. | 028, 029, 032, 097 | B |
 | WDM-034 | Receive known MeshCore reference packets alone; record profiles, counts and classification. | 028, 029, 032, 097 | B |
 | WDM-035 | Enable both detector profiles; measure interleaved, overlapping and ambiguous packets against reference nodes, including detector identity. | 031, 033, 034 | B |
-| WDM-036 | Test TX-to-RX restoration and compare packet loss with single-protocol baselines; record gate-2 pass/fail and revisit design if needed. | 035 | B |
+| WDM-036 | Test TX-to-RX restoration and compare packet loss with single-protocol baselines; repeat controlled A/B measurements with the cavity filter bypassed and installed, then record gate-2 pass/fail and revisit design if needed. | 035 | B |
 
 ## 3. Shared radio and scheduling
 
@@ -286,8 +286,8 @@ Owner: release/integration, with measured results from hardware tracks.
 | WDM-113 | Implement update health confirmation and rollback using selected platform primitives; test interrupted writes with fakes. | 111, 112 | H |
 | WDM-114 | Implement minimal USB recovery path for allowed security profiles; host tests reject invalid images and redact secrets. | 057, 113 | H |
 | WDM-115 | Exercise update, interrupted power, migration and rollback on target; verify identities and settings, without burning eFuses. | 060, 108, 114 | B |
-| WDM-116 | Add a manual upstream-version check reporting candidate changes without modifying pins or deployed nodes. | 003, 014 | H |
-| WDM-117 | Test independent Meshtastic and MeshCore candidate updates on separate branches: pins, patches, dual regression, migration and rollback; never auto-deploy. | 105, 106, 115, 116 | B |
+| WDM-116 | Add a manual upstream-version check for Meshtastic, MeshCore and the selected integration base, reporting candidate changes and security advisories without modifying pins or deployed nodes; populate the compatibility matrix with evidence. | 003, 014 | H |
+| WDM-117 | Exercise Meshtastic and MeshCore updates independently, plus Jentastic/JenCore when selected, on separate branches: identify included upstream changes and lag, update pins or reviewed patches, and run dual regression, migration and rollback on target. Record cases that cannot be updated independently; never auto-deploy. | 105, 106, 115, 116 | B |
 | WDM-118 | Generate build manifest, checksums, SBOM and applicable notices from pinned sources; verify a clean rebuild. | 019, 095, 112 | H |
 | WDM-119 | Run a prolonged dual-mode soak and fault/power tests against measured thresholds; publish evidence and limitations. | 096, 108, 110, 115 | B |
 | WDM-120 | Review gates 0–6, security profiles, recovery, documentation and release artifacts; release only if all mandatory acceptance criteria pass. | 020, 098, 100, 102, 105, 106, 107, 108, 115, 117, 118, 119, 121, 122 | D |

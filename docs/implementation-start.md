@@ -10,18 +10,148 @@ the firmware, a supported board build or any hardware test already exists.
 The Wio-LR2021 Dev Kit is the reference board; Meshtastic `CLIENT` and the
 MeshCore repeater are separate protocols sharing one sub-GHz LR2021.
 
+## Preserve the factory firmware before development
+
+Before erasing or flashing the reference board, make a local backup of the
+complete ESP32-S3 flash. Close serial monitors and any other program using the
+USB port, then confirm that `esptool` can identify the chip and its flash:
+
+```sh
+python3 -m esptool \
+  --chip esp32s3 \
+  --port /dev/ttyACM0 \
+  flash-id
+```
+
+The documented Wio-LR2021 Dev Kit has 16 MiB of SPI NOR flash. Read that size
+explicitly from address zero rather than relying only on automatic size
+detection:
+
+```sh
+python3 -m esptool \
+  --chip esp32s3 \
+  --port /dev/ttyACM0 \
+  --baud 460800 \
+  read-flash 0x0 0x1000000 wio-lr2021-original.bin
+```
+
+Check that the resulting file is exactly 16,777,216 bytes and record its
+SHA-256 digest:
+
+```sh
+stat -c '%n: %s bytes' wio-lr2021-original.bin
+sha256sum wio-lr2021-original.bin > wio-lr2021-original.bin.sha256
+```
+
+For a reference backup, perform a second independent read and compare it with
+the first. `cmp` produces no output when the files are identical:
+
+```sh
+python3 -m esptool \
+  --chip esp32s3 \
+  --port /dev/ttyACM0 \
+  --baud 460800 \
+  read-flash 0x0 0x1000000 wio-lr2021-original-verification.bin
+
+cmp wio-lr2021-original.bin wio-lr2021-original-verification.bin
+```
+
+Replace `/dev/ttyACM0` if the board enumerates on a different port. If the
+higher baud rate is unreliable, repeat the read at `115200`; do not accept a
+partial file. A read using `read-flash 0 ALL` is also supported by current
+`esptool` releases, but the explicit size makes this board-specific procedure
+deterministic.
+
+Store the verified image and digest outside the repository in protected local
+storage. A complete flash image can contain device identifiers, credentials,
+keys, coordinates and user configuration, so it must never be committed or
+uploaded to a public service. The image covers the ESP32-S3 flash, including
+its bootloader, partition table, applications and data partitions; it does not
+back up eFuses or state held outside that flash, including any independent
+LR2021 state. Restoring it cannot undo eFuse changes, and an image from a
+flash-encrypted device may be usable only with that device's existing keys.
+
+## Available external 868 MHz cavity filter
+
+The project owner has obtained the
+[hamparts.shop 868 MHz LoRa cavity filter](https://hamparts.shop/868-mhz-lora-cavity-filter.html)
+for the fixed 868 MHz installation. The vendor describes it as a TX/RX band-pass
+filter covering typically 860–870 MHz, with typical insertion loss of 1.1 dB at
+868 MHz, typical S11 of -25 dB, maximum RF power of 10 W and two SMA female
+connectors. These are vendor claims, not measurements on the delivered unit;
+the page does not provide a complete swept response or specify the loss exactly
+at the project's 869.618 MHz carrier.
+
+Install it only in the sub-GHz path, between the board's `SUB-1G` connector and
+a suitable 868 MHz antenna, using short, known 50-ohm cables/adapters after
+confirming the filter impedance and connector condition. It is not for the
+`LR-2.4G` port. Provide strain relief, weather protection and grounding suitable
+for the final rooftop installation. The filter is not an antenna, dummy load,
+attenuator, lightning protector or substitute for safe bench RF practices.
+
+Keep the first board/radio baseline reproducible without the filter, then repeat
+the relevant RX and TX measurements with it installed. At minimum, record the
+unit identifier, cable/adapter losses and test the passband/insertion loss and
+return loss at 869.618 MHz with suitable calibrated equipment. Compare noise
+floor, RSSI/SNR, packet delivery, sensitivity and conducted/radiated TX results
+under the same conditions. Confirm that transmitted power at the antenna still
+meets the configured and legal limit after all gains and losses.
+
+The filter may reduce receiver desensitization from strong out-of-band services,
+but it cannot remove an interferer inside its passband or fix LoRa collisions,
+single-demodulator overlap, half-duplex blindness or duty-cycle constraints. Do
+not attribute an improvement to it without an A/B measurement, and do not make
+it mandatory for firmware correctness or the reproducible development build.
+
 ## Gate 0: Reproducible source baseline
 
-1. Select exact upstream commits for Meshtastic, its protobufs and MeshCore.
-2. Resolve a single RadioLib revision and compatible Arduino-ESP32 toolchain.
-3. Check and record all selected licenses and dependency notices.
-4. Record the board's official schematic, reference firmware, pin map,
+1. Compare two pinned implementation paths: the direct Meshtastic-host plus
+   portable-MeshCore approach in ADR-0001, and Jentastic/Nexus with JenCore as
+   an existing dual-protocol candidate. Do not select either from feature
+   claims alone. The provisional Jentastic release and commit for evaluation
+   are recorded in [upstream compatibility](upstream-compatibility.md).
+2. Select exact upstream commits for Meshtastic, its protobufs and MeshCore,
+   including their exact equivalents and provenance inside Jentastic if that
+   candidate remains viable.
+3. Resolve a single RadioLib revision and compatible Arduino-ESP32 toolchain.
+4. Check and record all selected licenses and dependency notices, including
+   the GPL/AGPL consequences of Jentastic/Nexus and JenCore.
+5. Record the board's official schematic, reference firmware, pin map,
    flash layout, radio reset/IRQ/TCXO requirements and recovery instructions.
-5. Add reproducible build instructions and host-side tests. Preserve upstream
+6. Add reproducible build instructions and host-side tests. Preserve upstream
    provenance and patches; do not copy anonymous source snapshots.
 
+For the Jentastic candidate, first build the pinned revision unchanged for a
+supported reference target. Then document the smallest Wio-LR2021 port: its
+ESP32-S3 variant, LR2021 SPI/BUSY/IRQ wiring, radio reset through PCA9535
+`P13`, peripheral power state and native USB/BLE behavior. The evaluation must
+show whether one component has exclusive radio ownership and whether the
+existing scheduling, aggregate duty-cycle accounting and RX restoration meet
+the project contracts; an existing multi-SF demo is not sufficient evidence.
+
+Verify the pinned implementation of `TIER MADRID` and every proposed command
+instead of copying command examples from secondary descriptions. The v1
+candidate build must disable Reticulum and any translation or bridge of
+messages, identities, channels or keys between MeshCore and Meshtastic. It
+must preserve normal official-app Meshtastic behavior with `CLIENT` as the
+default and user-selectable `CLIENT_MUTE` where supported. Note that `CLIENT`
+normally rebroadcasts Meshtastic packets; `CLIENT_MUTE` is the explicit choice
+for operating as a MeshCore repeater without Meshtastic rebroadcasting.
+
+JenCore is acceptable as the v1 MeshCore runtime only after tests demonstrate
+the required repeater adverts/routing, deduplication, identity and signatures,
+ACLs, telemetry, upstream-compatible local CLI, authenticated remote
+administration, persistence and the backup/import policy. Flood relay alone,
+or presenting MeshCore traffic through the Meshtastic app, does not pass this
+gate. Confirm the production Madrid SF7/SF8 configuration from the actual
+community configuration and sanitized user evidence; do not enable extra
+detectors or change the shared profile merely because a bundled tier includes
+SF5 or SF6.
+
 Deliverable: a build manifest and a reproducible build or an evidence-backed
-integration blocker. Do not claim board support until tested on the device.
+comparison selecting an implementation path, or an evidence-backed integration
+blocker. Update ADR-0001 with the result. Do not claim board support until
+tested on the device.
 
 ## Gate 1: Hardware bring-up
 
@@ -38,7 +168,9 @@ voltage, average/peak current, energy, traffic, test duration, supply and
 measurement point, board revision and equipment. Keep Wi-Fi and unused HAT
 rails disabled when verified safe. Compare each optimization under the same
 conditions, including packet loss and latency, before setting numeric energy
-budgets. Do not silently duty-cycle RX in the default repeater profile.
+budgets. Do not silently duty-cycle RX in the default repeater profile. Treat
+the external cavity filter as a controlled installation variable: retain the
+unfiltered baseline and record every result as filter bypassed or installed.
 
 Deliverable: a board-specific test firmware and reproducible results. Host
 code can proceed while the physical kit is unavailable.
@@ -142,6 +274,23 @@ updates and rollback with power interruption before enabling irreversible
 security fuses. Check duty-cycle state across reset and brownout. Release
 only after the acceptance criteria in `AGENTS.md` are met and the physical
 board tests have been documented.
+
+## Keeping both networks current
+
+Track Meshtastic, MeshCore and, if selected, Jentastic/JenCore independently.
+Their version numbers and release dates need not coincide. In particular, a
+new official MeshCore release does not automatically update JenCore, and a
+Jentastic release does not by itself establish equivalence with either official
+project. Compare exact source revisions and behavior, then plan the necessary
+update or reviewed patch. Include this long-term maintenance cost when
+choosing the firmware base.
+
+The [upstream compatibility and update workflow](upstream-compatibility.md)
+defines the version record, candidate review, dual-network regression,
+configuration migration and rollback checks. Checks for new releases may be
+manual or scheduled, but updating a deployed device requires an explicit
+administrative action after review and tests. No compatibility or rollback is
+claimed until its corresponding evidence exists.
 
 ## Later extension: MeshCore companion
 
