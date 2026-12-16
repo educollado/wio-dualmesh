@@ -84,6 +84,14 @@ The verifier booted on the Wio in RAM with LoRa TX disabled. Two initial listeni
 
 In a coordinated follow-up, the operator sent one advert. At 26 seconds the Wio accepted a 115-byte SF8 frame with CR 4/8 and no CRC error. It reported one valid Ed25519 signature and one match with the reference node's public key. The harness stopped on the match and verified that the factory console returned. This verifies reception and sender attribution for one MeshCore advert. The local trace is `.pio/gate0/wio-ram-probe/multisf-advert-signature-reference.log`.
 
+## Identify a Meshtastic packet from its radio header
+
+The receive-only bench harness reads the public sender number and packet ID from the [Meshtastic radio header](../integration/meshtastic-rx/packet_identity.h). It reports packet IDs only when the sender field matches the reference number supplied locally. The payload stays opaque. [Pinned Meshtastic radio header](https://github.com/meshtastic/firmware/blob/65961e2cd524f1746e855357c1991a9d3f639892/src/mesh/RadioInterface.h#L34-L56).
+
+After one coordinated test message, the Wio received three 30-byte SF7 frames with CR 4/5 and the same sender and packet ID, at 13, 19 and 24 seconds. These count as one distinct message. The operator confirmed this was the only local test sender. The correlation used the send window and the matching over-the-air sender field. No transmitter-side packet ID was available for independent comparison. The local trace is `.pio/gate0/wio-ram-probe/multisf-meshtastic-identity.log`.
+
+The 100-second run logged zero CRC errors and zero RX timeouts. LoRa TX remained disabled, and the factory console returned after reset.
+
 ## Preserve USB recovery
 
 The original flash snapshot contains a partition table at `0x8000` with a valid MD5. Its `factory` app starts at `0x10000` and spans `0x600000` bytes. The app descriptor records project `pcba_platform`, version `1` and SDK `v5.5.4-dirty`. Preserve the verified full snapshot before installing the development layout. Seeed documents the console and flash checks for its factory image. [Backup procedure](implementation-start.md#preserve-the-factory-firmware-before-development) · [Seeed factory firmware guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_factory_firmware_user_guide/).
