@@ -156,6 +156,16 @@ explicitly validated local limits.
 Owners: radio for 037–040; scheduler for 041–048. Host tests use fakes; only
 the radio track touches hardware. Final interoperability is checked in gate 5.
 
+Run `scripts/test-radio-arbiter` with a C++17 compiler to exercise the first
+radio contract and state-machine prototype. The simulated driver checks frame
+ownership, one pending slot per network, serialization, RX priority, and
+immediate RX restoration after a definite TX result. An unknown radio state
+or a failure to verify RX restoration blocks both networks. This is host
+evidence for parts of WDM-009, WDM-010, WDM-013, WDM-037, WDM-039, WDM-041
+and WDM-045. The scheduler must supply regulatory and timing admission
+before it can start a queued frame. Full task acceptance still needs the
+listed dependencies, timeout handling and complete packet delivery contracts.
+
 | ID | Small task and completion check | Needs | Mode |
 | --- | --- | --- | --- |
 | WDM-037 | Implement radio state-machine skeleton with a fake driver; reject illegal state transitions. | 010, 013 | H |

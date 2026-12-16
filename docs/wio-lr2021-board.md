@@ -23,6 +23,10 @@ Pin assignments were checked against Seeed's board guide and its Zephyr board de
 
 The original firmware responded at the `cmd>` prompt over USB. `i2c_scan -b 0` detected the expander at `0x21` and the OLED at `0x3D`. The `oled_test -m text` command initialized the 128 × 64 panel and reported that it drew the text pattern. The board owner confirmed the text was visible. Seeed's firmware powers the OLED when the first display command runs. [Seeed factory command reference](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_command_reference/#1-oled_test).
 
+## Factory Bluetooth check
+
+With the ESP32-S3 antenna connected, the laptop received the factory BLE advertisement after `ble -a 1` was issued over USB. The factory console confirmed advertising stopped after `ble -a 0`. This verifies advertising on the reference unit. Official Meshtastic app connectivity remains a separate test. [Seeed BLE command reference](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_command_reference/#ble).
+
 ## Build the USB diagnostics image
 
 Use PlatformIO Core 6.2.0 with the pioarduino release pinned in [`platformio.ini`](../platformio.ini). The board definition uses Arduino's 16 MiB development partition layout solely for this bench image. The firmware periodically reports the configured board, maintenance state, build fingerprint, framework versions, reset reason, flash size, PSRAM and free heap on USB. It issues no LR2021 commands and does not initialize the camera, audio, Wi-Fi or BLE.
