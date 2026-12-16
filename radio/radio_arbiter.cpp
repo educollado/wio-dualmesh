@@ -5,6 +5,18 @@
 #include <algorithm>
 
 namespace dualmesh {
+namespace {
+
+void copyFrame(const ReceivedFrame &source, ReceivedFrame &destination)
+{
+    std::copy_n(source.bytes.begin(), source.length, destination.bytes.begin());
+    destination.length = source.length;
+    destination.network = source.network;
+    destination.rssiHalfDbm = source.rssiHalfDbm;
+    destination.snrQuarterDb = source.snrQuarterDb;
+}
+
+} // namespace
 
 bool RadioArbiter::restoreReceive()
 {
@@ -34,6 +46,40 @@ EnqueueResult RadioArbiter::enqueue(Network network, const uint8_t *frame, std::
     std::copy_n(frame, length, slot.frame.begin());
     slot.length = length;
     return EnqueueResult::Queued;
+}
+
+void RadioArbiter::storeReceived()
+{
+    const auto *frame = driver_.receivedFrame();
+    if (frame == nullptr || frame->length == 0 || frame->length > maxFrameSize) {
+        return;
+    }
+    const auto index = static_cast<std::size_t>(frame->network);
+    if (index >= received_.size()) {
+        return;
+    }
+    if (received_[index].length != 0) {
+        ++droppedReceived_[index];
+        return;
+    }
+    copyFrame(*frame, received_[index]);
+}
+
+bool RadioArbiter::takeReceived(Network network, ReceivedFrame &frame)
+{
+    const auto index = static_cast<std::size_t>(network);
+    if (index >= received_.size() || received_[index].length == 0) {
+        return false;
+    }
+    copyFrame(received_[index], frame);
+    received_[index].length = 0;
+    return true;
+}
+
+uint32_t RadioArbiter::droppedReceived(Network network) const
+{
+    const auto index = static_cast<std::size_t>(network);
+    return index < droppedReceived_.size() ? droppedReceived_[index] : 0;
 }
 
 StartResult RadioArbiter::tryTransmit(Network network)
@@ -83,13 +129,21 @@ RadioEvent RadioArbiter::service()
         }
         break;
     case RadioEvent::RxFinished:
-        if (state_ == RadioState::Receiving) {
+        if (state_ == RadioState::Listening || state_ == RadioState::Receiving) {
+            storeReceived();
             state_ = RadioState::Listening;
             return event;
         }
         break;
+    case RadioEvent::RxFailed:
+    case RadioEvent::RxTimedOut:
+        if (state_ == RadioState::Listening || state_ == RadioState::Receiving) {
+            return restoreReceive() ? event : RadioEvent::Fault;
+        }
+        break;
     case RadioEvent::TxFinished:
     case RadioEvent::TxFailed:
+    case RadioEvent::TxTimedOut:
         if (state_ == RadioState::Transmitting) {
             active_->length = 0;
             active_ = nullptr;

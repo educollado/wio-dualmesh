@@ -156,15 +156,24 @@ explicitly validated local limits.
 Owners: radio for 037–040; scheduler for 041–048. Host tests use fakes; only
 the radio track touches hardware. Final interoperability is checked in gate 5.
 
-Run `scripts/test-radio-arbiter` with a C++17 compiler to exercise the first
-radio contract and state-machine prototype. The simulated driver checks frame
-ownership, one pending slot per network, serialization, RX priority, and
-immediate RX restoration after a definite TX result. An unknown radio state
-or a failure to verify RX restoration blocks both networks. This is host
-evidence for parts of WDM-009, WDM-010, WDM-013, WDM-037, WDM-039, WDM-041
-and WDM-045. The scheduler must supply regulatory and timing admission
-before it can start a queued frame. Full task acceptance still needs the
-listed dependencies, timeout handling and complete packet delivery contracts.
+Run `scripts/test-radio-arbiter` with a C++17 compiler for the arbiter and
+LR2021 simulated SPI tests. The arbiter keeps one bounded RX and TX slot per
+network. The adapter handles split and combined RX IRQs, maps the main and
+side detectors to their configured networks, and checks CRC and FIFO length
+before publishing a frame. A congested RX slot keeps the older frame and
+counts the drop for that network. RX and TX timeouts use a monotonic clock.
+Recovery requires verified standby, then reapplies the primary and side
+detector settings before verifying receive mode. Unknown radio state, command
+errors and failed recovery stop new transmissions on both networks.
+
+This is host evidence for WDM-038, WDM-039 and the simulated bus portion of
+WDM-040. The remaining transport work includes ESP32 SPI transfer framing,
+NSS/BUSY sequencing, board reset, verified RF profile setup, the final guarded
+RX-to-TX transition and hardware timeout programming. The scheduler must
+supply shared regulatory and timing admission before TX. Physical detector
+mapping, FIFO behavior under consecutive receptions, observable timing and
+release acceptance remain board tests. [Semtech LR20xx datasheet](https://files.seeedstudio.com/products/100039980/v2/LR20xxDatasheet_V2_2.pdf#page=125)
+· [Pinned RadioLib command definitions](https://github.com/jgromes/RadioLib/blob/5878f990bdb4c95c75494a21562c0c5a49659c6f/src/modules/LR2021/LR2021_commands.h).
 
 | ID | Small task and completion check | Needs | Mode |
 | --- | --- | --- | --- |

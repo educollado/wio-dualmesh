@@ -1,24 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "radio_arbiter.h"
+#include "check.h"
 
-#include <cstdio>
-#include <cstdlib>
 #include <deque>
 
 using namespace dualmesh;
 
 namespace {
-
-void check(bool passed, const char *expression, int line)
-{
-    if (!passed) {
-        std::fprintf(stderr, "radio_arbiter_test.cpp:%d: %s failed\n", line, expression);
-        std::exit(EXIT_FAILURE);
-    }
-}
-
-#define CHECK(condition) check(condition, #condition, __LINE__)
 
 class FakeDriver final : public RadioDriver {
 public:

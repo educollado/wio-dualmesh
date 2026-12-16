@@ -6,7 +6,9 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 build_dir=$(mktemp -d "${TMPDIR:-/tmp}/dualmesh-radio-test.XXXXXXXX")
 trap 'rm -rf -- "$build_dir"' EXIT
 
-"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -pedantic -I "$root/radio" \
-    "$root/radio/radio_arbiter.cpp" "$root/tests/radio_arbiter_test.cpp" \
-    -o "$build_dir/radio_arbiter_test"
-"$build_dir/radio_arbiter_test"
+for test in radio_arbiter_test lr2021_driver_test; do
+    "${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -pedantic -I "$root/radio" \
+        "$root/radio/radio_arbiter.cpp" "$root/radio/lr2021_driver.cpp" "$root/tests/$test.cpp" \
+        -o "$build_dir/$test"
+    "$build_dir/$test"
+done
