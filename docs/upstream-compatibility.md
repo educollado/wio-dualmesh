@@ -35,8 +35,9 @@ The Wio-LR2021 remains the reference target for hardware acceptance.
 | [MeshCore](https://github.com/meshcore-dev/MeshCore/tree/a2921870ce519bc05db29e1a8aa6d717ba19624c) | `repeater-v1.19.0` | `a2921870ce519bc05db29e1a8aa6d717ba19624c` | `Heltec_v3_repeater` |
 | [Jentastic](https://github.com/derpyspike/jentastic/tree/a3d44dce4b93a3be749f0192e5b01b67fe24eaf4) | `v2.8.302` | `a3d44dce4b93a3be749f0192e5b01b67fe24eaf4` | `heltec-v3`, `heltec-v3-hybrid` |
 
-For each project, clone the indicated tag into a directory outside the project
-checkout using `git clone --depth 1 --branch <tag> <repository-url> <directory>`.
+For each project, clone the indicated tag into a local workspace excluded from
+Git, such as `.pio/gate0`, using
+`git clone --depth 1 --branch <tag> <repository-url> <directory>`.
 Compare `git -C <directory> rev-parse HEAD` to the table before running
 `git -C <directory> submodule update --init --depth 1`. Build from the original
 source using PlatformIO Core 6.2.0 and `pio run -d <directory> -e <environment>`.
@@ -50,13 +51,35 @@ Meshtastic and Jentastic have matching gitlinks for protobufs
 for the ESP32 reference environments. MeshCore instead uses RadioLib `7.8.1`
 (`2325a38a89dd0f0e402c19f67fe910111da1e246`) and Espressif32 `6.11.0`
 for its Heltec V3 repeater baseline. The direct integration still needs a
-build with one shared RadioLib and framework revision.
+build with one shared RadioLib and framework revision. Both downloaded
+RadioLib packages declare version `7.8.1` and expose the LR2021 detector
+index in `getLoRaPacketStatus()`. A file comparison found differences in
+`LR2021.cpp`, `LR2021.h`, `LR2021_commands.h` and `LR2021_config.cpp`.
+Use the immutable revision to identify the driver in build reports.
 
 | Reference build | Result | PlatformIO size report |
 | --- | --- | --- |
 | Meshtastic `heltec-v3` | Pass | 2,307,195 bytes flash, 128,120 bytes static RAM |
-| Jentastic `heltec-v3` and `heltec-v3-hybrid` | Build results pending | — |
-| MeshCore `Heltec_v3_repeater` | Build result pending | — |
+| Jentastic `heltec-v3` | Pass | 2,204,623 bytes flash, 139,320 bytes static RAM |
+| Jentastic `heltec-v3-hybrid` | Pass with upstream linker warnings | 2,266,767 bytes flash, 154,976 bytes static RAM |
+| MeshCore `Heltec_v3_repeater` | Pass | 1,188,061 bytes flash, 63,032 bytes static RAM |
+
+The MeshCore build used Arduino-ESP32 package `3.20017.241212+sha.dcc1105b`,
+ESP32-S3 GCC `8.4.0+2021r2-patch5` and esptool `4.5.1`. Its full package report
+and build output are saved locally in `.pio/gate0/meshcore-Heltec_v3_repeater.log`.
+The official repeater binary was built without source changes.
+
+The Jentastic baseline used Arduino-ESP32 `3.3.12`, ESP-IDF
+`5.5.5+sha.b774170ff46`, GCC `14.2.0+20260121` and esptool `5.4.0`.
+Its unmodified builds use the generated protobuf files already present in
+the checkout. Package reports and build output are saved locally under
+`.pio/gate0/jentastic-*.log`.
+
+The stock hybrid added 62,144 bytes of flash and 15,656 bytes of static RAM
+relative to the Jentastic baseline on Heltec V3. It enables both JenCore and
+RNode, so the difference covers both. GCC LTO reported incompatible
+declarations of `esp_aes_setkey` in Crypto and the ESP32 SDK, and `espShow`
+in Adafruit NeoPixel. These warnings remain open for the integration build.
 
 Source license inspection found GPLv3 texts in Meshtastic and its protobufs,
 and the MIT notice in MeshCore. The reviewed Jentastic root `LICENSE` contains
@@ -92,6 +115,60 @@ evidence of this specific release's behavior.
 The checkout and submodule comparison are complete. Gate 0 and ADR-0001
 remain open, including the full dependency lock, license audit and comparison
 with the direct-integration alternative.
+
+### Initial source comparison
+
+- The pinned `TIER MADRID` command stages 869.618 MHz, 62.5 kHz and CR 4/5
+  for its base profile. It assigns SF5 to RNode (`0x12`), SF6 and SF7 to
+  Meshtastic (`0x2B`) and SF8 to MeshCore (`0x12`). It selects Meshtastic SF7
+  for TX and activates RNode bridge mode and JenCore when compiled in. A Wio
+  variant would need a separate profile with two detectors and independent
+  MeshCore TX parameters. A C++17 host check confirmed the pinned validator
+  accepts the proposed SF7 Meshtastic main detector and SF8 MeshCore side
+  detector at 62.5 kHz and rejects the same side detector with an SF8 main.
+  The check exercises configuration validation only. RF behavior and the
+  community's actual settings still need confirmation.
+  [Command](https://github.com/derpyspike/jentastic/blob/a3d44dce4b93a3be749f0192e5b01b67fe24eaf4/src/modules/NexusCommands.cpp#L6020-L6078)
+  · [Preset](https://github.com/derpyspike/jentastic/blob/a3d44dce4b93a3be749f0192e5b01b67fe24eaf4/src/modules/NexusMultiSF.h#L211-L226).
+- The LR2021 receive path reads the detector index through RadioLib's
+  `getLoRaPacketStatus()`. Jentastic currently classifies an unreadable
+  detector as Meshtastic in `readRxTierProtocol()`. Its raw JenCore TX path
+  adjusts SF and sync word in `configHardwareForSend()` and does not select
+  a separate coding rate there. The integration must handle ambiguous RX
+  classification and validate the MeshCore CR 4/8 TX path on hardware. Include
+  interleaver mode in the comparison. Jentastic requests long interleaving
+  when it reconfigures LR2021 LoRa with a coding rate of `5`, whereas MeshCore's
+  LR2021 wrapper passes its coding rate into RadioLib `begin()`, which calls
+  `setCodingRate()` with the driver's default interleaver setting.
+  [LR2021 receive and transmit hooks](https://github.com/derpyspike/jentastic/blob/a3d44dce4b93a3be749f0192e5b01b67fe24eaf4/src/mesh/LR20x0Interface.cpp#L879-L973).
+- The candidate's companion feature translates group text through Meshtastic
+  client channels. A restricted candidate build must disable that feature and
+  RNode, then verify the remaining receive and relay paths. The pinned
+  `JenCoreRepeater.cpp` and `JenCoreStore.cpp` carry `AGPL-3.0-only` headers.
+  Their redistribution obligations require review alongside the rest of the
+  linked code. [Feature guards](https://github.com/derpyspike/jentastic/blob/a3d44dce4b93a3be749f0192e5b01b67fe24eaf4/src/configuration.h#L127-L204)
+  · [Repeater](https://github.com/derpyspike/jentastic/blob/a3d44dce4b93a3be749f0192e5b01b67fe24eaf4/src/mesh/JenCoreRepeater.cpp#L1-L5)
+  · [Storage](https://github.com/derpyspike/jentastic/blob/a3d44dce4b93a3be749f0192e5b01b67fe24eaf4/src/mesh/JenCoreStore.cpp#L1-L5).
+- In Jentastic, `NimbleBluetooth` queues the Meshtastic `PhoneAPI` requests
+  for the main task. `RadioLibInterface` loads the JenCore signing seed and
+  queues its own adverts. `JenCoreStore` can regenerate a corrupt seed and
+  reports success for a generated seed even when saving it fails. Provisioning
+  must block activation on such a failure and retain the prior identity when
+  it can be recovered. The Meshtastic BLE path and JenCore identity storage
+  require independent tests.
+  [Meshtastic BLE path](https://github.com/derpyspike/jentastic/blob/a3d44dce4b93a3be749f0192e5b01b67fe24eaf4/src/nimble/NimbleBluetooth.cpp#L147-L175)
+  · [Advert scheduling](https://github.com/derpyspike/jentastic/blob/a3d44dce4b93a3be749f0192e5b01b67fe24eaf4/src/mesh/RadioLibInterface.cpp#L1209-L1333)
+  · [Seed persistence](https://github.com/derpyspike/jentastic/blob/a3d44dce4b93a3be749f0192e5b01b67fe24eaf4/src/mesh/JenCoreStore.cpp#L33-L66).
+- The direct integration has a radio seam at MeshCore's `mesh::Radio`
+  interface. `Dispatcher` couples the result of `startSendRaw()` and
+  `isSendComplete()` to its airtime accounting and packet lifecycle. The
+  adapter must preserve the distinction between enqueueing and actually
+  starting a transmission. The standalone `MyMesh` supplies login,
+  persisted ACLs and command handling. JenCore's equivalent administration
+  and backup behavior still needs source mapping and interoperability tests.
+  [Radio contract](https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Dispatcher.h)
+  · [Dispatcher](https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/src/Dispatcher.cpp)
+  · [Repeater administration](https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/examples/simple_repeater/MyMesh.cpp).
 
 Test previous, current and candidate app/node versions where available; record
 exact versions and any combinations not tested. Distinguish source-level

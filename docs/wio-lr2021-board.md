@@ -37,3 +37,29 @@ The development build completed with 309,724 bytes of flash and 22,936 bytes of 
 The original flash snapshot contains a partition table at `0x8000` with a valid MD5. Its `factory` app starts at `0x10000` and spans `0x600000` bytes. The app descriptor records project `pcba_platform`, version `1` and SDK `v5.5.4-dirty`. Preserve the verified full snapshot before installing the development layout. Seeed documents the console and flash checks for its factory image. [Backup procedure](implementation-start.md#preserve-the-factory-firmware-before-development) · [Seeed factory firmware guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_factory_firmware_user_guide/).
 
 Use a USB data cable and close the monitor before accessing the ESP32-S3 bootloader. If automatic reset fails, use the board's documented BOOT and RESET controls. Verify the chip and flash size with `esptool --chip esp32s3 --port /dev/ttyACM0 flash-id`. Restoration and recovery from a faulty app remain pending WDM-025. [Seeed board guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_getting_started/) · [Espressif bootloader entry](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/advanced-topics/boot-mode-selection.html).
+
+## Proposed USB procedure (WDM-018)
+
+On the reference unit, the following ROM query completed over USB with esptool 5.6.0 and reported Secure Boot and Flash Encryption disabled. Recheck before writing because the result is specific to the connected device. The compiled development image and the checked flash snapshot are available for WDM-021 and WDM-025. [Espressif security reporting](https://docs.espressif.com/projects/esp-faq/en/latest/software-framework/security.html).
+
+```sh
+esptool --chip esp32s3 --port /dev/ttyACM0 --no-stub get-security-info
+(cd backups && sha256sum -c wio-lr2021-flash.bin.sha256)
+```
+
+After the Gate 0 review, confirm the board model and USB port, close any active monitor, then upload the bench image. PlatformIO supplies the bootloader, development partition table and application offsets to esptool. Check the upload result and match the USB report to the build. [Espressif flashing commands](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/esptool/basic-commands.html).
+
+```sh
+pio run -e wio_lr2021_bringup -t upload --upload-port /dev/ttyACM0
+pio device monitor --port /dev/ttyACM0 --baud 115200
+```
+
+To test full rollback on the same development unit, compare the snapshot with its SHA-256 file, then restore it from offset `0x0`. This overwrites the entire 16 MiB flash, including application partitions and configuration. Verify the bytes before booting the restored application, then confirm normal operation over USB. WDM-025 requires recording these results on the physical board. [Espressif programming commands](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/esptool/basic-commands.html).
+
+```sh
+(cd backups && sha256sum -c wio-lr2021-flash.bin.sha256)
+esptool --chip esp32s3 --port /dev/ttyACM0 --after no-reset \
+  write-flash 0x0 backups/wio-lr2021-flash.bin
+esptool --chip esp32s3 --port /dev/ttyACM0 \
+  verify-flash 0x0 backups/wio-lr2021-flash.bin
+```
