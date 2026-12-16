@@ -106,6 +106,12 @@ All six reference sends were observed as distinct packets: 3/3 Meshtastic messag
 
 The LR2021 reported CR 4/5 with long interleaving on all three signed MeshCore adverts in this round. The earlier reference checks sampled CR 4/8. The validated signature identifies the advert's creator. The RF coding rate describes the received copy, and the current trace does not identify which radio emitted that copy.
 
+### Receive timing with the two apps (WDM-035)
+
+A local RAM harness recorded the LR2021 preamble, header and `RX_DONE` flags on a common ESP32-S3 monotonic clock. The timestamps mark when the SPI poll observed each flag. The operator triggered both apps together. The laptop had the Wio as its only USB radio, so timestamps from the two on-air transmit paths were unavailable. The 100-second run received three distinct reference Meshtastic packet IDs and three distinct signed MeshCore adverts. Four additional SF7 copies repeated the same IDs. The first three pairs of distinct completions were separated by 4.81 s, 4.53 s and 1.19 s. In the closest pair, the SF8 preamble flag was observed 40 ms after SF7 `RX_DONE`. This records close reception events and leaves controlled RF overlap unverified.
+
+No CRC or header errors were reported. The trace recorded one RX timeout and zero trace buffer overflows. The nominal SPI polling interval was 10 ms and the observed maximum rose to 150 ms around the synchronous MeshCore signature verification. Move verification out of the receive loop before using this harness to measure closely spaced packet loss. LoRa TX stayed disabled, and the factory console returned after reset. The local trace is `.pio/gate0/wio-ram-probe/multisf-rx-timing.log`.
+
 ## Preserve USB recovery
 
 The original flash snapshot contains a partition table at `0x8000` with a valid MD5. Its `factory` app starts at `0x10000` and spans `0x600000` bytes. The app descriptor records project `pcba_platform`, version `1` and SDK `v5.5.4-dirty`. Preserve the verified full snapshot before installing the development layout. Seeed documents the console and flash checks for its factory image. [Backup procedure](implementation-start.md#preserve-the-factory-firmware-before-development) · [Seeed factory firmware guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_factory_firmware_user_guide/).
