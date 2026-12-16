@@ -17,7 +17,7 @@ The reference hardware is the Seeed Studio Wio-LR2021 Dev Kit with an ESP32-S3R8
 | Buttons | BOOT GPIO0, USER GPIO46, RESET to chip enable |
 | RF | `SUB-1G` and `LR-2.4G` SMA ports serve the same transceiver |
 
-Pin assignments were checked against Seeed's board guide and its Zephyr board definition at commit `6535dc58cb4343dafaf514491f1dc7d77617359b`. The RAM diagnostic below confirmed SPI communication, hardware reset and `BUSY` transitions on the reference unit. The LR2021 IRQ and TCXO sequence remain pending WDM-024. [Seeed board guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_getting_started/) · [Pinned Zephyr board source](https://github.com/DavidDu-Seeed/wio-lr2021-dev-kit-zephyr/tree/6535dc58cb4343dafaf514491f1dc7d77617359b/boards/seeed/wio_lr2021_dev_kit).
+Pin assignments were checked against Seeed's board guide and its Zephyr board definition at commit `6535dc58cb4343dafaf514491f1dc7d77617359b`. The RAM diagnostics below confirmed SPI communication, hardware reset, `BUSY` transitions, DIO8 IRQ routing and TCXO-assisted standby on the reference unit. [Seeed board guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_getting_started/) · [Pinned Zephyr board source](https://github.com/DavidDu-Seeed/wio-lr2021-dev-kit-zephyr/tree/6535dc58cb4343dafaf514491f1dc7d77617359b/boards/seeed/wio_lr2021_dev_kit).
 
 ## Factory OLED check
 
@@ -47,6 +47,12 @@ The reference unit ran the project's `lr2021_probe.cpp` from RAM through a local
 Two `GetVersion` reads at 1 MHz returned **1.24** with status `0x0721` each. The status shows a successful read in RC standby after a pin reset. GPIO7 reported four rising edges and at least four falling edges during the check. This records `BUSY` activity and leaves precise timing and IRQ routing for WDM-024. [Semtech status and version fields](https://files.seeedstudio.com/products/100039980/v2/LR20xxDatasheet_V2_2.pdf#page=120).
 
 After the RAM tests, the factory application returned to its `cmd>` prompt. A 1.5 MiB read at `0x10000` matched the verified flash backup byte for byte. The local harness and console trace are in `.pio/gate0/wio-ram-probe/`. This bench evidence covers the version-read path. Booting the project image from flash and validating RX/TX behavior are separate acceptance checks.
+
+## DIO8 and TCXO check from RAM (WDM-024)
+
+The RAM harness recorded the initial oscillator error (`0x0001`) after reset and cleared it before configuring the TCXO for 3.3 V and 96,000 clock periods. The LR2021 then reported standby XOSC. The host measured about 6.58 ms between sending the standby command and checking its SPI response. That interval includes SPI overhead and `BUSY` waits. Supply voltage and oscillator settling time at the pins still require instrumentation. [Semtech TCXO programming](https://files.seeedstudio.com/products/100039980/v2/LR20xxDatasheet_V2_2.pdf#page=131).
+
+A first receive-only CCA showed `0x0200`, which identifies missing RX front-end calibration. After applying `CalibFE` at 868 MHz on the low-frequency path, a 10 ms CCA at 869.618 MHz completed with zero radio errors. DIO8 asserted GPIO45 and triggered one rising-edge interrupt. `GetAndClearIrqStatus` returned only `Timeout` (`0x00200000`), then GPIO45 went low. The radio returned to standby RC, and the factory `cmd>` prompt returned after reboot. The local trace is `.pio/gate0/wio-ram-probe/irq-tcxo-report.log`. The check used LoRa TX disabled. Real packet reception, the flashed diagnostic and electrical power measurements remain pending. [Semtech CCA](https://files.seeedstudio.com/products/100039980/v2/LR20xxDatasheet_V2_2.pdf#page=112) · [Receiver calibration](https://files.seeedstudio.com/products/100039980/v2/LR20xxDatasheet_V2_2.pdf#page=115).
 
 ## Preserve USB recovery
 
