@@ -19,6 +19,10 @@ The reference hardware is the Seeed Studio Wio-LR2021 Dev Kit with an ESP32-S3R8
 
 Pin assignments were checked against Seeed's board guide and its Zephyr board definition at commit `6535dc58cb4343dafaf514491f1dc7d77617359b`. The physical radio wiring, reset and TCXO timing, and installed LR2021 ROM revision remain pending WDM-023 and WDM-024. [Seeed board guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_getting_started/) · [Pinned Zephyr board source](https://github.com/DavidDu-Seeed/wio-lr2021-dev-kit-zephyr/tree/6535dc58cb4343dafaf514491f1dc7d77617359b/boards/seeed/wio_lr2021_dev_kit).
 
+## Factory OLED check
+
+The original firmware responded at the `cmd>` prompt over USB. `i2c_scan -b 0` detected the expander at `0x21` and the OLED at `0x3D`. The `oled_test -m text` command initialized the 128 × 64 panel and reported that it drew the text pattern. The board owner confirmed the text was visible. Seeed's firmware powers the OLED when the first display command runs. [Seeed factory command reference](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_command_reference/#1-oled_test).
+
 ## Build the USB diagnostics image
 
 Use PlatformIO Core 6.2.0 with the pioarduino release pinned in [`platformio.ini`](../platformio.ini). The board definition uses Arduino's 16 MiB development partition layout solely for this bench image. The firmware periodically reports the configured board, maintenance state, build fingerprint, framework versions, reset reason, flash size, PSRAM and free heap on USB. It issues no LR2021 commands and does not initialize the camera, audio, Wi-Fi or BLE.

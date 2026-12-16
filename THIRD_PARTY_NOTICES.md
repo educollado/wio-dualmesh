@@ -8,9 +8,27 @@ SBOM.
 ## Current repository status
 
 The USB diagnostics image uses the Espressif Arduino framework and SDK
-listed below. The protocol and radio dependencies remain candidates for
-integration. Their reference builds are tracked in the
+listed below. The direct link probe builds experimental binaries from the
+following separately checked-out protocol sources. The stable firmware base
+remains to be selected. Reference builds are tracked in the
 [upstream compatibility record](docs/upstream-compatibility.md).
+
+## Direct link probe inputs
+
+- Meshtastic firmware `65961e2cd524f1746e855357c1991a9d3f639892` and its
+  protobuf gitlink `ae43c7cec224edf58fda36c9611ff4781d59041a` carry GPLv3
+  license texts. The probe builds the original sources using the Meshtastic
+  Heltec V3 configuration. [Firmware source](https://github.com/meshtastic/firmware/tree/65961e2cd524f1746e855357c1991a9d3f639892)
+  · [Protobuf source](https://github.com/meshtastic/protobufs/tree/ae43c7cec224edf58fda36c9611ff4781d59041a).
+- MeshCore `a2921870ce519bc05db29e1a8aa6d717ba19624c` supplies the MIT-licensed
+  MeshCore protocol sources and the Orson Peters Ed25519 implementation with
+  its separate permissive notice. [MeshCore license](https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/license.txt)
+  · [Ed25519 license](https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/lib/ed25519/license.txt).
+- The probe uses Meshtastic's RadioLib pin
+  `5878f990bdb4c95c75494a21562c0c5a49659c6f` and its Crypto pin
+  `9ceb213b3967246ade4394a8ba8895dddffb4366`. The Arduino dependencies compile
+  from the pinned Meshtastic build configuration. [RadioLib source](https://github.com/jgromes/RadioLib/tree/5878f990bdb4c95c75494a21562c0c5a49659c6f)
+  · [Crypto source](https://github.com/meshtastic/Crypto/tree/9ceb213b3967246ade4394a8ba8895dddffb4366).
 
 When a dependency is added, replace its planned status with the exact
 repository URL, tag and commit, copy all copyright and attribution notices
@@ -18,7 +36,7 @@ from that revision, and include its complete license text when required.
 Do not rely on this preliminary inventory as a substitute for checking the
 selected upstream revision.
 
-## Planned dependencies
+## Protocol and radio dependencies
 
 ### Meshtastic firmware
 
@@ -28,7 +46,7 @@ selected upstream revision.
   BLE/protobuf API
 - Upstream license: GNU General Public License version 3; confirm whether
   the selected revision declares `GPL-3.0-only` or `GPL-3.0-or-later`
-- Status: planned, not currently included
+- Status: used in the direct link probe
 
 Meshtastic is the copyleft dependency that determines the conservative
 license choice for the combined firmware. Preserve upstream copyright,
@@ -42,7 +60,7 @@ revision.
 - Planned use: Meshtastic wire and client API definitions
 - Upstream license: verify the exact license and any generated-code notices
   at the pinned revision before generating or distributing code
-- Status: planned, not currently included
+- Status: the probe uses Meshtastic's checked-in generated files
 
 Generated files do not automatically lose upstream notices. Record the
 generator version, source commit and applicable license alongside generated
@@ -54,7 +72,7 @@ artifacts.
 - Source: <https://github.com/meshcore-dev/MeshCore>
 - Planned use: MeshCore repeater protocol, routing and remote administration
 - Upstream license: MIT License
-- Status: planned, not currently included
+- Status: portable core used in the direct link probe
 
 When MeshCore code is incorporated, copy the exact MIT copyright and
 permission notice from the pinned upstream revision into this file or an
@@ -68,7 +86,7 @@ distributions as required.
 - Planned use: LR2021 driver support and multi-SF radio operations
 - Upstream license: MIT License
 - Upstream copyright: Copyright (c) 2018 Jan Gromeš
-- Status: planned, not currently included
+- Status: inherited from Meshtastic in the direct link probe
 
 When RadioLib code is incorporated, retain the following notice and verify
 it against the pinned revision:

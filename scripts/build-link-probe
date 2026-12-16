@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+work_dir=${1:-"$root/.pio/gate0"}
+pio=${PIO:-pio}
+mkdir -p "$work_dir"
+work_dir=$(cd "$work_dir" && pwd)
+
+checkout() {
+    local name=$1 source=$2 tag=$3 commit=$4
+    local path="$work_dir/$name"
+    if [[ ! -d "$path/.git" ]]; then
+        git clone --depth 1 --branch "$tag" "$source" "$path"
+    fi
+    if [[ $(git -C "$path" rev-parse HEAD) != "$commit" ]] ||
+       ! git -C "$path" diff --quiet HEAD --; then
+        printf 'Expected a clean tracked tree at %s in %s\n' "$commit" "$path" >&2
+        exit 1
+    fi
+    git -C "$path" submodule update --init --depth 1
+}
+
+link_input() {
+    local source=$1 destination=$2
+    if [[ -L $destination && $(readlink "$destination") == "$source" ]]; then
+        return
+    fi
+    if [[ -e $destination || -L $destination ]]; then
+        printf 'Unexpected existing path: %s\n' "$destination" >&2
+        exit 1
+    fi
+    ln -sT "$source" "$destination"
+}
+
+checkout meshtastic https://github.com/meshtastic/firmware.git \
+    v2.8.3.65961e2 65961e2cd524f1746e855357c1991a9d3f639892
+checkout meshcore https://github.com/meshcore-dev/MeshCore.git \
+    repeater-v1.19.0 a2921870ce519bc05db29e1a8aa6d717ba19624c
+
+meshcore="$work_dir/meshcore"
+meshtastic="$work_dir/meshtastic"
+variant="$meshtastic/variants/esp32s3/dualmesh-link-probe"
+sources="$meshtastic/src/dualmesh_link_probe"
+mkdir -p "$variant" "$sources/helpers"
+link_input "$root/integration/link-probe/platformio.ini" "$variant/platformio.ini"
+link_input "$root/integration/link-probe/probe.cpp" "$sources/probe.cpp"
+for source in Dispatcher Identity Mesh Packet Utils; do
+    link_input "$meshcore/src/$source.cpp" "$sources/$source.cpp"
+done
+for header in "$meshcore"/src/*.h; do
+    link_input "$header" "$sources/${header##*/}"
+done
+for source in ArduinoHelpers.h SimpleMeshTables.h StaticPoolPacketManager.h StaticPoolPacketManager.cpp; do
+    link_input "$meshcore/src/helpers/$source" "$sources/helpers/$source"
+done
+link_input "$meshcore/lib/ed25519" "$sources/ed25519"
+
+"$pio" run -d "$meshtastic" -e dualmesh-link-probe -j "${PIO_JOBS:-6}" \
+    2>&1 | tee "$work_dir/dualmesh-link-probe.log"

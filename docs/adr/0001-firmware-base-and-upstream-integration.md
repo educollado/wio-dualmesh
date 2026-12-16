@@ -113,8 +113,12 @@ The unchanged Meshtastic, MeshCore and Jentastic reference environments now
 build for Heltec V3, including Jentastic's hybrid target. The build figures,
 linker warnings and source-level differences are recorded in the
 [upstream compatibility report](../upstream-compatibility.md#gate-0-source-checkouts-wdm-002-wdm-003-wdm-005).
-The remaining comparison needs a direct dual-stack build, verification of
-the restricted Jentastic relay configuration and the hardware tests above.
+The direct link probe now links the portable MeshCore core into Meshtastic
+with one RadioLib dependency. Its test entry points use a disabled radio
+adapter. The [probe results](../upstream-compatibility.md#direct-integration-link-probe)
+cover binary size and linkage. The comparison still needs the full repeater
+application, the shared radio arbiter, verification of the restricted
+Jentastic relay configuration and the hardware tests above.
 
 Pin both upstream commits, framework and RadioLib, record licenses, then
 build a single binary containing both integrations and report flash and RAM.

@@ -174,6 +174,48 @@ Test previous, current and candidate app/node versions where available; record
 exact versions and any combinations not tested. Distinguish source-level
 claims, successful builds, host tests and verified results on the actual kit.
 
+## Direct integration link probe
+
+Run `scripts/build-link-probe` with PlatformIO Core 6.2.0 on `PATH`. The
+script verifies both upstream commits, installs the Meshtastic submodules
+and builds `dualmesh-link-probe` in the ignored `.pio/gate0` workspace.
+It uses the Heltec V3 configuration from the earlier reference builds so
+the memory figures can be compared on the same target. The build reuses
+Meshtastic's pinned RadioLib and Crypto packages. It links the MeshCore
+protocol core and its pinned Ed25519 sources directly from their checkout.
+
+Meshtastic's `setup()` and `loop()` remain linked for the size comparison.
+Arduino's calls to those entry points are redirected to the probe. It starts
+the MeshCore core against a `mesh::Radio` implementation that rejects TX and
+yields no RX data. The probe includes an in-memory signing and verification
+check with a synthetic seed. It performs no provisioning or storage writes.
+The build is an integration experiment for Heltec V3. Wio hardware tests, a
+physical radio arbiter, MeshCore repeater administration and the official
+client checks remain independent acceptance work.
+
+| Heltec V3 build | Flash (bytes) | Static RAM (bytes) |
+| --- | ---: | ---: |
+| Meshtastic reference | 2,307,195 | 128,120 |
+| Meshtastic with MeshCore core link probe | 2,379,595 | 129,760 |
+| Jentastic hybrid reference | 2,266,767 | 154,976 |
+
+The probe adds 72,400 bytes of flash and 1,640 bytes of static RAM relative
+to the Meshtastic reference. These figures exclude runtime heap and stack
+usage and the full MeshCore repeater application. The toolchain linked the
+pinned MeshCore sources with the Meshtastic Crypto fork and no duplicate
+symbol errors. It emitted the same `esp_aes_setkey` and `espShow` LTO type
+warnings as the Jentastic hybrid reference, plus MeshCore constructor-order
+warnings. The image passed `esptool image-info` validation.
+Two builds reported identical memory use and different application image
+hashes. Bit-for-bit reproducibility remains open.
+
+The ELF symbol table contains the original Meshtastic entry points, NimBLE
+and RadioLib code, the MeshCore dispatcher and the disabled radio adapter.
+Disassembly of Arduino's `loopTask` shows both entry point calls resolve to
+the probe wrappers. The MeshCore RadioLib wrapper is absent from the ELF.
+This verifies the link and routing of the entry points. The runtime signing
+check and radio behavior have yet to run on hardware.
+
 ## Review and integrate an update
 
 1. Check official Meshtastic and MeshCore releases, advisories and changes;
