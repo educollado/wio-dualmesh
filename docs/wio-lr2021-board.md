@@ -29,16 +29,16 @@ With the ESP32-S3 antenna connected, the laptop received the factory BLE adverti
 
 ## Build the USB diagnostics image
 
-Use PlatformIO Core 6.2.0 with the pioarduino release pinned in [`platformio.ini`](../platformio.ini). The board definition uses Arduino's 16 MiB development partition layout solely for this bench image. The firmware periodically reports the configured board, maintenance state, build fingerprint, framework versions, reset reason, flash size, PSRAM and free heap on USB. It issues no LR2021 commands and does not initialize the camera, audio, Wi-Fi or BLE.
+Use PlatformIO Core 6.2.0 with the pioarduino release pinned in [`platformio.ini`](../platformio.ini). The board definition uses Arduino's 16 MiB development partition layout for this bench image. The firmware periodically reports the board, maintenance state, build fingerprint, framework versions, reset reason, flash size, PSRAM, heap and LR2021 probe result over USB. It holds the camera and audio rails off. The radio probe uses the expander reset and two `GetVersion` reads at 1 MHz, with a bounded `BUSY` wait before each SPI phase. The image keeps RF and the ESP32 Wi-Fi and BLE stacks inactive. [Semtech GetVersion specification](https://files.seeedstudio.com/products/100039980/v2/LR20xxDatasheet_V2_2.pdf#page=121).
 
 ```sh
 pio run -e wio_lr2021_bringup
 pio device monitor --port /dev/ttyACM0 --baud 115200
 ```
 
-The monitor command is for a board previously programmed with the diagnostic image. Flashing belongs to WDM-021 after Gate 0. The expected report includes `state=MAINTENANCE`, `lora_tx=disabled` and `flash_bytes=16777216`. The image's flash and heap report still needs confirmation on the physical kit.
+The monitor command is for a board previously programmed with the diagnostic image. Flashing belongs to WDM-021 after Gate 0. The expected report includes `state=MAINTENANCE`, `lora_tx=disabled` and `flash_bytes=16777216`. For WDM-023, expect `lr2021_probe=ok` with two matching firmware versions and capture the reported SPI status words. A timeout, malformed status or disagreement between reads is reported explicitly. The installed LR2021 version and the diagnostic image's memory report still need confirmation on the physical kit.
 
-The development build completed with 309,724 bytes of flash and 22,936 bytes of static RAM as reported by PlatformIO. `esptool image-info` identified the 314,432-byte application binary as an ESP32-S3 image configured for 16 MiB flash. The build used Arduino-ESP32 3.3.12, ESP-IDF `5.5.5+sha.b774170ff46`, GCC `14.2.0+20260121` and esptool 5.4.0. These measurements describe the USB diagnostics image.
+The diagnostic build with the SPI probe completed with 347,164 bytes of flash and 24,384 bytes of static RAM as reported by PlatformIO. `esptool image-info` validated the 352,896-byte application binary for ESP32-S3 with 16 MiB flash. The build used Arduino-ESP32 3.3.12, ESP-IDF `5.5.5+sha.b774170ff46`, GCC `14.2.0+20260121` and esptool 5.4.0. A host fixture exercised the two read transactions, a stuck `BUSY` pin, a rejected SPI status, mismatched versions and an expander error. The factory USB console's command list provided no direct version query for the LR2021.
 
 ## Preserve USB recovery
 

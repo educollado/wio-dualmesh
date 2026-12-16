@@ -5,12 +5,15 @@
 #include <esp_arduino_version.h>
 #include <esp_system.h>
 
+#include "lr2021_probe.h"
+
 static_assert(__cplusplus == 201703L, "The board diagnostic uses C++17");
 
 namespace {
 
 // Repeat the report so a terminal can attach after USB reconnects.
 constexpr uint32_t reportIntervalMs = 5000;
+dualmesh::bringup::Lr2021ProbeResult radio;
 
 void reportBoard()
 {
@@ -23,6 +26,10 @@ void reportBoard()
     Serial.printf("flash_bytes=%lu psram_bytes=%lu free_heap_bytes=%lu min_free_heap_bytes=%lu\n",
                   static_cast<unsigned long>(ESP.getFlashChipSize()), static_cast<unsigned long>(ESP.getPsramSize()),
                   static_cast<unsigned long>(ESP.getFreeHeap()), static_cast<unsigned long>(ESP.getMinFreeHeap()));
+    Serial.printf("lr2021_probe=%s fw=%u.%u spi_status=0x%04x repeat_fw=%u.%u repeat_status=0x%04x\n", radio.result,
+                  static_cast<unsigned>(radio.first.major), static_cast<unsigned>(radio.first.minor),
+                  static_cast<unsigned>(radio.first.status), static_cast<unsigned>(radio.second.major),
+                  static_cast<unsigned>(radio.second.minor), static_cast<unsigned>(radio.second.status));
 }
 
 } // namespace
@@ -30,6 +37,7 @@ void reportBoard()
 void setup()
 {
     Serial.begin(115200);
+    radio = dualmesh::bringup::probeLr2021();
 }
 
 void loop()
