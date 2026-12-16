@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+meshcore=${1:-"$root/.pio/gate0/meshcore"}
+crypto=${2:-"$meshcore/.pio/libdeps/Heltec_v3_repeater/Crypto"}
+build_dir=$(mktemp -d "${TMPDIR:-/tmp}/dualmesh-advert-test.XXXXXXXX")
+trap 'rm -rf -- "$build_dir"' EXIT
+
+if [[ ! -f "$meshcore/src/Packet.cpp" || ! -f "$crypto/Ed25519.cpp" ]]; then
+    printf 'Build the pinned MeshCore baseline first (see docs/upstream-compatibility.md).\n' >&2
+    exit 1
+fi
+
+"${CXX:-c++}" -std=c++17 -ffunction-sections -fdata-sections -Wl,--gc-sections \
+    -I "$root/integration/meshcore-advert" -I "$meshcore/src" -I "$crypto" \
+    "$root/integration/meshcore-advert/advert_verifier.cpp" "$root/tests/meshcore_advert_test.cpp" \
+    "$meshcore/src/Packet.cpp" "$crypto"/{Ed25519,Curve25519,BigNumberUtil,Crypto,Hash,SHA256,SHA512}.cpp \
+    -o "$build_dir/meshcore_advert_test"
+"$build_dir/meshcore_advert_test"

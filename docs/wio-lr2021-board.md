@@ -74,6 +74,16 @@ For the MeshCore follow-up, the operator confirmed an active sender profile of 8
 
 Over the full 100 seconds the driver accepted 17 SF8 frames and zero SF7 frames, with two RX timeouts and no reported CRC errors. LoRa TX remained disabled and the factory `cmd>` prompt returned after reset. The local trace is `.pio/gate0/wio-ram-probe/multisf-meshcore-profile.log`.
 
+## Verify the signature of a received MeshCore advert
+
+The receive-only bench harness uses the [advert verifier](../integration/meshcore-advert/advert_verifier.cpp) on SF8 frames. It bounds the frame before passing it to the pinned MeshCore packet parser and verifies the signed public key, timestamp and advert data with the same rweather/Crypto 0.4.0 Ed25519 implementation as the pinned MeshCore repeater build. A match also requires the signed public key to equal the reference key supplied locally. The console reports counts of valid signatures, reference matches and invalid signatures. The bench harness keeps the supplied key outside Git and reports aggregate counters only.
+
+After building the [pinned MeshCore baseline](upstream-compatibility.md#gate-0-source-checkouts-wdm-002-wdm-003-wdm-005), run `scripts/test-meshcore-advert` from the project root. The host fixture exercises a valid signature, a different reference key, a modified signed payload, truncated frames and an invalid path encoding.
+
+The verifier booted on the Wio in RAM with LoRa TX disabled. Two initial listening windows of 80 and 140 seconds accepted three SF8 frames in total, with zero valid advert signatures and zero reference matches. The factory console returned after each run. The local traces are `.pio/gate0/wio-ram-probe/multisf-advert-signature.log` and `.pio/gate0/wio-ram-probe/multisf-advert-signature-retry.log`.
+
+In a coordinated follow-up, the operator sent one advert. At 26 seconds the Wio accepted a 115-byte SF8 frame with CR 4/8 and no CRC error. It reported one valid Ed25519 signature and one match with the reference node's public key. The harness stopped on the match and verified that the factory console returned. This verifies reception and sender attribution for one MeshCore advert. The local trace is `.pio/gate0/wio-ram-probe/multisf-advert-signature-reference.log`.
+
 ## Preserve USB recovery
 
 The original flash snapshot contains a partition table at `0x8000` with a valid MD5. Its `factory` app starts at `0x10000` and spans `0x600000` bytes. The app descriptor records project `pcba_platform`, version `1` and SDK `v5.5.4-dirty`. Preserve the verified full snapshot before installing the development layout. Seeed documents the console and flash checks for its factory image. [Backup procedure](implementation-start.md#preserve-the-factory-firmware-before-development) · [Seeed factory firmware guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_factory_firmware_user_guide/).
