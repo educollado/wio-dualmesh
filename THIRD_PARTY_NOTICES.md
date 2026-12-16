@@ -7,10 +7,10 @@ SBOM.
 
 ## Current repository status
 
-As of 2026-12-10, this repository contains project planning and licensing
-documents only. It does not yet vendor, link or distribute source code from
-the projects listed below. They are recorded as **planned dependencies** so
-their licensing requirements are addressed before integration.
+The USB diagnostics image uses the Espressif Arduino framework and SDK
+listed below. The protocol and radio dependencies remain candidates for
+integration. Their reference builds are tracked in the
+[upstream compatibility record](docs/upstream-compatibility.md).
 
 When a dependency is added, replace its planned status with the exact
 repository URL, tag and commit, copy all copyright and attribution notices
@@ -97,9 +97,16 @@ it against the pinned revision:
 
 ## Toolchains, SDKs and binary components
 
-The framework, ESP32 toolchain, Espressif SDK, board support packages,
-bootloader, partition tools, web assets and any prebuilt libraries have not
-yet been selected. Before they are added or used in release artifacts:
+The bench image uses these inputs:
+
+| Component | Version and source | License and use |
+| --- | --- | --- |
+| pioarduino platform | [55.03.312-1](https://github.com/pioarduino/platform-espressif32/tree/2959e98a2750832bca32fd2f849c0c274a4cdd63), commit `2959e98a2750832bca32fd2f849c0c274a4cdd63` | Apache-2.0 build integration |
+| Arduino-ESP32 | [3.3.12](https://github.com/espressif/arduino-esp32/tree/94afccf35fb1e401facddbcf9e13bcf7c76a31d8), commit `94afccf35fb1e401facddbcf9e13bcf7c76a31d8` | LGPL-2.1-or-later framework package |
+| ESP-IDF SDK libraries | [5.5.5](https://github.com/espressif/esp-idf), SDK package `5.5.5+sha.b774170ff46` | ESP-IDF uses Apache-2.0 by default. Per-component SDK and binary notices require review before distribution |
+| Espressif Xtensa GCC | [14.2.0+20260121](https://github.com/espressif/crosstool-NG) | GPL-2.0-or-later toolchain package. Linked runtime notices require review before distribution |
+
+Before a component is used in release artifacts:
 
 1. pin their versions and sources;
 2. record their licenses and copyright notices here;

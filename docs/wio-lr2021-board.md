@@ -1,0 +1,39 @@
+# Wio-LR2021 Dev Kit development baseline
+
+## Board inventory (WDM-001)
+
+The reference hardware is the Seeed Studio Wio-LR2021 Dev Kit with an ESP32-S3R8, one LR2021 module, 16 MiB SPI flash and 8 MiB PSRAM. Seeed's main-board schematic is revision V1.0, dated 2026-09-24. The revision printed on the physical PCB still needs confirmation. USB enumeration and `esptool` confirmed an ESP32-S3 v0.2 with 8 MiB embedded PSRAM and 16 MiB flash. [Main-board schematic](https://files.seeedstudio.com/products/100038329/doc/Wio-LR2021_Dev_Kit_Schematic.pdf) · [Seeed board guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_getting_started/) · [Local flash evidence](wio-lr2021-flash-backup.md).
+
+| Function | Connection |
+| --- | --- |
+| LR2021 SPI | SCK GPIO4, MISO GPIO5, MOSI GPIO6, NSS GPIO40 (active low) |
+| LR2021 BUSY | GPIO7, active high |
+| LR2021 interrupt | Radio DIO8 to GPIO45 |
+| LR2021 reset | PCA9535 P13 (port 1, bit 3), active low |
+| TCXO | Radio-controlled 32 MHz oscillator. Seeed's reference config uses 3.3 V and 3 ms startup |
+| Board I²C | SDA GPIO47 and SCL GPIO48. PCA9535 at `0x21`, OLED at `0x3D` |
+| Switched rails | Expander P01 camera, P02 audio, P03 OLED, P04 Grove |
+| USB-C | Native ESP32-S3 USB Serial/JTAG, observed as `/dev/ttyACM0` on Linux |
+| Buttons | BOOT GPIO0, USER GPIO46, RESET to chip enable |
+| RF | `SUB-1G` and `LR-2.4G` SMA ports serve the same transceiver |
+
+Pin assignments were checked against Seeed's board guide and its Zephyr board definition at commit `6535dc58cb4343dafaf514491f1dc7d77617359b`. The physical radio wiring, reset and TCXO timing, and installed LR2021 ROM revision remain pending WDM-023 and WDM-024. [Seeed board guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_getting_started/) · [Pinned Zephyr board source](https://github.com/DavidDu-Seeed/wio-lr2021-dev-kit-zephyr/tree/6535dc58cb4343dafaf514491f1dc7d77617359b/boards/seeed/wio_lr2021_dev_kit).
+
+## Build the USB diagnostics image
+
+Use PlatformIO Core 6.2.0 with the pioarduino release pinned in [`platformio.ini`](../platformio.ini). The board definition uses Arduino's 16 MiB development partition layout solely for this bench image. The firmware periodically reports the configured board, maintenance state, build fingerprint, framework versions, reset reason, flash size, PSRAM and free heap on USB. It issues no LR2021 commands and does not initialize the camera, audio, Wi-Fi or BLE.
+
+```sh
+pio run -e wio_lr2021_bringup
+pio device monitor --port /dev/ttyACM0 --baud 115200
+```
+
+The monitor command is for a board previously programmed with the diagnostic image. Flashing belongs to WDM-021 after Gate 0. The expected report includes `state=MAINTENANCE`, `lora_tx=disabled` and `flash_bytes=16777216`. The image's flash and heap report still needs confirmation on the physical kit.
+
+The development build completed with 309,724 bytes of flash and 22,936 bytes of static RAM as reported by PlatformIO. `esptool image-info` identified the 314,432-byte application binary as an ESP32-S3 image configured for 16 MiB flash. The build used Arduino-ESP32 3.3.12, ESP-IDF `5.5.5+sha.b774170ff46`, GCC `14.2.0+20260121` and esptool 5.4.0. These measurements describe the USB diagnostics image.
+
+## Preserve USB recovery
+
+The original flash snapshot contains a partition table at `0x8000` with a valid MD5. Its `factory` app starts at `0x10000` and spans `0x600000` bytes. The app descriptor records project `pcba_platform`, version `1` and SDK `v5.5.4-dirty`. Preserve the verified full snapshot before installing the development layout. Seeed documents the console and flash checks for its factory image. [Backup procedure](implementation-start.md#preserve-the-factory-firmware-before-development) · [Seeed factory firmware guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_factory_firmware_user_guide/).
+
+Use a USB data cable and close the monitor before accessing the ESP32-S3 bootloader. If automatic reset fails, use the board's documented BOOT and RESET controls. Verify the chip and flash size with `esptool --chip esp32s3 --port /dev/ttyACM0 flash-id`. Restoration and recovery from a faulty app remain pending WDM-025. [Seeed board guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_getting_started/) · [Espressif bootloader entry](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/advanced-topics/boot-mode-selection.html).

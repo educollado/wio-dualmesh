@@ -1,7 +1,8 @@
 # Granular development plan
 
-Status: **planning only; every task below is not started**. There is no working
-firmware yet. `0001`–`0005` are architecture decision records (ADRs), not a
+Status: **Gate 0 in progress**. See the [board baseline](wio-lr2021-board.md)
+and the [upstream compatibility record](upstream-compatibility.md) for current
+evidence. `0001`–`0005` are architecture decision records (ADRs), not a
 sequence of implementation tasks. Task IDs below are independent of ADR
 numbers and remain stable when work is split further.
 

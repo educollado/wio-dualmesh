@@ -1,9 +1,8 @@
 # Upstream compatibility and update workflow
 
-Status: **planning only**. No candidate firmware, dependency combination,
-application version or Wio-LR2021 hardware behavior has been verified by this
-project yet. This file is the record for evidence gathered during development;
-it is not a claim that the listed projects have been incorporated.
+Status: **Gate 0 evaluation**. The first source pins and reference targets
+are recorded below. Protocol interoperability and the choice of firmware
+base remain open under ADR-0001.
 
 ## Version and compatibility record
 
@@ -22,7 +21,52 @@ Maintain a compatibility matrix with the following fields. A result becomes
 
 | Project build / channel | Board / revision | Meshtastic / protobufs | MeshCore implementation | Jentastic / JenCore | RadioLib / framework / toolchain | App and reference-node versions | RF / BLE / MeshCore admin / backup / migration / rollback results | Patches, evidence and known limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Candidate only; no project build | Wio-LR2021 Dev Kit / unverified | Not independently pinned | JenCore; exact provenance pending | Jentastic `v2.8.302`, commit `a3d44dce4b93a3be749f0192e5b01b67fe24eaf4`; JenCore revision pending | Not pinned | Not tested | Not tested | Release notes reviewed; no build or hardware evidence |
+| Board diagnostics / development | Wio-LR2021 Dev Kit / PCB revision pending | — | — | — | Arduino-ESP32 3.3.12, ESP-IDF 5.5.5, GCC 14.2.0 | — | USB diagnostics image compiled for the board. Hardware run pending | [Board baseline](wio-lr2021-board.md) |
+
+## Gate 0 source checkouts (WDM-002, WDM-003, WDM-005)
+
+Use the following pinned references for the direct integration and Jentastic
+comparison. The Heltec V3 is a build target available in all three trees.
+The Wio-LR2021 remains the reference target for hardware acceptance.
+
+| Source | Tag | Verified commit | PlatformIO environment |
+| --- | --- | --- | --- |
+| [Meshtastic firmware](https://github.com/meshtastic/firmware/tree/65961e2cd524f1746e855357c1991a9d3f639892) | `v2.8.3.65961e2` | `65961e2cd524f1746e855357c1991a9d3f639892` | `heltec-v3` |
+| [MeshCore](https://github.com/meshcore-dev/MeshCore/tree/a2921870ce519bc05db29e1a8aa6d717ba19624c) | `repeater-v1.19.0` | `a2921870ce519bc05db29e1a8aa6d717ba19624c` | `Heltec_v3_repeater` |
+| [Jentastic](https://github.com/derpyspike/jentastic/tree/a3d44dce4b93a3be749f0192e5b01b67fe24eaf4) | `v2.8.302` | `a3d44dce4b93a3be749f0192e5b01b67fe24eaf4` | `heltec-v3`, `heltec-v3-hybrid` |
+
+For each project, clone the indicated tag into a directory outside the project
+checkout using `git clone --depth 1 --branch <tag> <repository-url> <directory>`.
+Compare `git -C <directory> rev-parse HEAD` to the table before running
+`git -C <directory> submodule update --init --depth 1`. Build from the original
+source using PlatformIO Core 6.2.0 and `pio run -d <directory> -e <environment>`.
+The environments below may resolve additional tool or library versions. Record
+the package report before treating these commands as a reproducible build lock.
+
+Meshtastic and Jentastic have matching gitlinks for protobufs
+`ae43c7cec224edf58fda36c9611ff4781d59041a` and meshTestic
+`dcac7e5673005f4d8a2b1f0f6e06877b689d7519`. They both pin RadioLib
+`5878f990bdb4c95c75494a21562c0c5a49659c6f` and pioarduino `55.03.312-1`
+for the ESP32 reference environments. MeshCore instead uses RadioLib `7.8.1`
+(`2325a38a89dd0f0e402c19f67fe910111da1e246`) and Espressif32 `6.11.0`
+for its Heltec V3 repeater baseline. The direct integration still needs a
+build with one shared RadioLib and framework revision.
+
+| Reference build | Result | PlatformIO size report |
+| --- | --- | --- |
+| Meshtastic `heltec-v3` | Pass | 2,307,195 bytes flash, 128,120 bytes static RAM |
+| Jentastic `heltec-v3` and `heltec-v3-hybrid` | Build results pending | — |
+| MeshCore `Heltec_v3_repeater` | Build result pending | — |
+
+Source license inspection found GPLv3 texts in Meshtastic and its protobufs,
+and the MIT notice in MeshCore. The reviewed Jentastic root `LICENSE` contains
+AGPLv3, `LICENSE-GPL` contains GPLv3, and `LICENSES/README.md` documents
+several imported sources. JenCore code resides in the pinned tree under
+`src/mesh/`. Its file-level origins and licensing, including the mapping to
+upstream MeshCore behavior, remain to be audited. The stock `heltec-v3-hybrid`
+environment enables both JenCore and RNode. Its build serves as a reference.
+Compatibility with the project's restricted dual mode requires a separate
+integration test with RNode/Reticulum and cross-protocol bridging disabled.
 
 ## Initial Jentastic evaluation candidate
 
@@ -36,10 +80,8 @@ CAD, airtime based on the SF used and retry sync-word fixes. These are reasons
 to evaluate this revision, not evidence that the fixes satisfy our board or
 regulatory requirements.
 
-Before use, retrieve the release tag and verify that it resolves to the full
-commit above. Inspect that exact tree, record its submodules and all actual
-Meshtastic, protobuf, MeshCore/JenCore, RadioLib, framework and toolchain
-revisions, and review licenses. The v2.8.301 notes describe a rebase to
+The checkout above verified that the release tag resolves to the full
+commit recorded here. The v2.8.301 notes describe a rebase to
 Meshtastic 2.8.3; that statement alone does not establish an exact upstream
 commit or prove v2.8.302 compatibility. Build a supported target unchanged,
 including an explicit JenCore-enabled build, before planning the Wio port.
@@ -47,9 +89,9 @@ Record build commands, logs and resulting sizes. Confirm the Madrid tier and
 commands in the pinned source: documentation from a moving branch is not
 evidence of this specific release's behavior.
 
-No source checkout, build, dependency lock, license audit, board port or
-hardware test has yet been completed for this candidate. Gate 0 and ADR-0001
-remain open, including comparison with the direct-integration alternative.
+The checkout and submodule comparison are complete. Gate 0 and ADR-0001
+remain open, including the full dependency lock, license audit and comparison
+with the direct-integration alternative.
 
 Test previous, current and candidate app/node versions where available; record
 exact versions and any combinations not tested. Distinguish source-level

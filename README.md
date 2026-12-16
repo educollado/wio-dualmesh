@@ -64,7 +64,7 @@ See [the implementation starting point](docs/implementation-start.md) for milest
 
 ## Project status and contributing
 
-The repository currently contains the project definition, architecture decisions, and licensing documents. **There is no firmware to build or flash yet.** Contributions, experiments, and constructive feedback are welcome as the project develops. Development must preserve upstream licenses, avoid committing personal backups or secrets, and distinguish verified results from design assumptions.
+The first development target builds a USB diagnostics image for the Wio-LR2021 Dev Kit with LoRa transmission disabled. The repeater and physical validation of this image are pending. See the [board development baseline](docs/wio-lr2021-board.md) for build instructions and hardware evidence. Development must preserve upstream licenses, avoid committing personal backups or secrets, and distinguish verified results from design assumptions.
 
 Please see [SECURITY.md](SECURITY.md) for vulnerability reporting and [AGENTS.md](AGENTS.md) for the detailed engineering requirements.
 
