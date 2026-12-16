@@ -10,7 +10,8 @@
 
 namespace dualmesh {
 
-AdvertResult verifyMeshCoreAdvert(const uint8_t *frame, std::size_t length, const uint8_t *referenceKey)
+AdvertResult verifyMeshCoreAdvert(const uint8_t *frame, std::size_t length, const uint8_t *referenceKey,
+                                 uint32_t *referenceTimestamp)
 {
     if (!frame || length == 0 || length > std::numeric_limits<uint8_t>::max()) {
         return AdvertResult::Malformed;
@@ -47,9 +48,15 @@ AdvertResult verifyMeshCoreAdvert(const uint8_t *frame, std::size_t length, cons
         return AdvertResult::InvalidSignature;
     }
 
-    return referenceKey && std::memcmp(packet.payload, referenceKey, PUB_KEY_SIZE) == 0
-               ? AdvertResult::ReferenceMatch
-               : AdvertResult::ValidSignature;
+    if (!referenceKey || std::memcmp(packet.payload, referenceKey, PUB_KEY_SIZE) != 0) {
+        return AdvertResult::ValidSignature;
+    }
+    if (referenceTimestamp) {
+        const auto *timestamp = packet.payload + PUB_KEY_SIZE;
+        *referenceTimestamp = uint32_t(timestamp[0]) | (uint32_t(timestamp[1]) << 8) | (uint32_t(timestamp[2]) << 16) |
+                              (uint32_t(timestamp[3]) << 24);
+    }
+    return AdvertResult::ReferenceMatch;
 }
 
 } // namespace dualmesh

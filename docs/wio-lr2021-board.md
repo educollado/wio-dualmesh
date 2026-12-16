@@ -92,6 +92,20 @@ After one coordinated test message, the Wio received three 30-byte SF7 frames wi
 
 The 100-second run logged zero CRC errors and zero RX timeouts. LoRa TX remained disabled, and the factory console returned after reset.
 
+## Alternating Meshtastic and MeshCore sends from reference nodes (WDM-035)
+
+With both detectors enabled, the operator sent three pairs, Meshtastic message first and MeshCore advert second, with about five seconds between the two actions in each pair. The bench harness matched the Meshtastic sender number and used the public packet ID to count distinct messages. It verified each MeshCore advert signature against the reference public key and counted distinct signed timestamps from that key. The local trace is `.pio/gate0/wio-ram-probe/multisf-interleaved.log`.
+
+| Pair | SF7 Meshtastic received | SF8 MeshCore received | Gap between receptions |
+| --- | ---: | ---: | ---: |
+| 1 | 19.292 s | 25.091 s | 5.799 s |
+| 2 | 39.052 s | 44.081 s | 5.029 s |
+| 3 | 48.652 s | 53.761 s | 5.109 s |
+
+All six reference sends were observed as distinct packets: 3/3 Meshtastic messages and 3/3 signed MeshCore adverts. The first six distinct receptions followed the requested order. Five extra SF7 frames repeated previously counted packet IDs. The 126-second window logged no CRC or header errors and one RX timeout after the six test packets. LoRa TX stayed disabled, and the factory console returned after reset. This small, manually spaced run covers interleaved reception. Verified overlap, ambiguous detection and a loss estimate require timed transmitters and more samples.
+
+The LR2021 reported CR 4/5 with long interleaving on all three signed MeshCore adverts in this round. The earlier reference checks sampled CR 4/8. The validated signature identifies the advert's creator. The RF coding rate describes the received copy, and the current trace does not identify which radio emitted that copy.
+
 ## Preserve USB recovery
 
 The original flash snapshot contains a partition table at `0x8000` with a valid MD5. Its `factory` app starts at `0x10000` and spans `0x600000` bytes. The app descriptor records project `pcba_platform`, version `1` and SDK `v5.5.4-dirty`. Preserve the verified full snapshot before installing the development layout. Seeed documents the console and flash checks for its factory image. [Backup procedure](implementation-start.md#preserve-the-factory-firmware-before-development) · [Seeed factory firmware guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_factory_firmware_user_guide/).

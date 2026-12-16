@@ -24,7 +24,10 @@ int main()
     constexpr std::size_t fixed = prefix + SIGNATURE_SIZE;
     std::array<uint8_t, prefix + MAX_ADVERT_DATA_SIZE> message{};
     Ed25519::derivePublicKey(message.data(), seed.data());
-    message[PUB_KEY_SIZE] = 42;
+    message[PUB_KEY_SIZE] = 0x78;
+    message[PUB_KEY_SIZE + 1] = 0x56;
+    message[PUB_KEY_SIZE + 2] = 0x34;
+    message[PUB_KEY_SIZE + 3] = 0x12;
     message[prefix] = 1;
     std::memcpy(packet.payload, message.data(), prefix);
     Ed25519::sign(packet.payload + prefix, seed.data(), message.data(), message.data(), message.size());
@@ -32,11 +35,16 @@ int main()
     packet.payload_len = fixed + MAX_ADVERT_DATA_SIZE;
     std::array<uint8_t, 255> frame{};
     const auto length = packet.writeTo(frame.data());
-    CHECK(verifyMeshCoreAdvert(frame.data(), length, message.data()) == AdvertResult::ReferenceMatch);
-    CHECK(verifyMeshCoreAdvert(frame.data(), length, wrongKey.data()) == AdvertResult::ValidSignature);
+    uint32_t timestamp = 0;
+    CHECK(verifyMeshCoreAdvert(frame.data(), length, wrongKey.data(), &timestamp) == AdvertResult::ValidSignature);
+    CHECK(timestamp == 0);
+    CHECK(verifyMeshCoreAdvert(frame.data(), length, message.data(), &timestamp) == AdvertResult::ReferenceMatch);
+    CHECK(timestamp == 0x12345678);
     CHECK(verifyMeshCoreAdvert(frame.data(), length) == AdvertResult::ValidSignature);
     frame[length - 1] ^= 0x80;
-    CHECK(verifyMeshCoreAdvert(frame.data(), length) == AdvertResult::InvalidSignature);
+    timestamp = 0;
+    CHECK(verifyMeshCoreAdvert(frame.data(), length, message.data(), &timestamp) == AdvertResult::InvalidSignature);
+    CHECK(timestamp == 0);
     CHECK(verifyMeshCoreAdvert(frame.data(), length + 1) == AdvertResult::Malformed);
     const std::size_t envelope = length - packet.payload_len;
     for (std::size_t truncated = 0; truncated < envelope + fixed; ++truncated) {
