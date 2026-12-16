@@ -17,7 +17,7 @@ The reference hardware is the Seeed Studio Wio-LR2021 Dev Kit with an ESP32-S3R8
 | Buttons | BOOT GPIO0, USER GPIO46, RESET to chip enable |
 | RF | `SUB-1G` and `LR-2.4G` SMA ports serve the same transceiver |
 
-Pin assignments were checked against Seeed's board guide and its Zephyr board definition at commit `6535dc58cb4343dafaf514491f1dc7d77617359b`. The physical radio wiring, reset and TCXO timing, and installed LR2021 ROM revision remain pending WDM-023 and WDM-024. [Seeed board guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_getting_started/) · [Pinned Zephyr board source](https://github.com/DavidDu-Seeed/wio-lr2021-dev-kit-zephyr/tree/6535dc58cb4343dafaf514491f1dc7d77617359b/boards/seeed/wio_lr2021_dev_kit).
+Pin assignments were checked against Seeed's board guide and its Zephyr board definition at commit `6535dc58cb4343dafaf514491f1dc7d77617359b`. The RAM diagnostic below confirmed SPI communication, hardware reset and `BUSY` transitions on the reference unit. The LR2021 IRQ and TCXO sequence remain pending WDM-024. [Seeed board guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_getting_started/) · [Pinned Zephyr board source](https://github.com/DavidDu-Seeed/wio-lr2021-dev-kit-zephyr/tree/6535dc58cb4343dafaf514491f1dc7d77617359b/boards/seeed/wio_lr2021_dev_kit).
 
 ## Factory OLED check
 
@@ -36,9 +36,17 @@ pio run -e wio_lr2021_bringup
 pio device monitor --port /dev/ttyACM0 --baud 115200
 ```
 
-The monitor command is for a board previously programmed with the diagnostic image. Flashing belongs to WDM-021 after Gate 0. The expected report includes `state=MAINTENANCE`, `lora_tx=disabled` and `flash_bytes=16777216`. For WDM-023, expect `lr2021_probe=ok` with two matching firmware versions and capture the reported SPI status words. A timeout, malformed status or disagreement between reads is reported explicitly. The installed LR2021 version and the diagnostic image's memory report still need confirmation on the physical kit.
+The monitor command is for a board previously programmed with the diagnostic image. Flashing belongs to WDM-021 after Gate 0. The expected report includes `state=MAINTENANCE`, `lora_tx=disabled` and `flash_bytes=16777216`. For WDM-023, expect `lr2021_probe=ok` with two matching firmware versions and capture the reported SPI status words. A timeout, malformed status or disagreement between reads is reported explicitly. The flashed diagnostic's startup and memory report remain pending on the physical kit.
 
 The diagnostic build with the SPI probe completed with 347,164 bytes of flash and 24,384 bytes of static RAM as reported by PlatformIO. `esptool image-info` validated the 352,896-byte application binary for ESP32-S3 with 16 MiB flash. The build used Arduino-ESP32 3.3.12, ESP-IDF `5.5.5+sha.b774170ff46`, GCC `14.2.0+20260121` and esptool 5.4.0. A host fixture exercised the two read transactions, a stuck `BUSY` pin, a rejected SPI status, mismatched versions and an expander error. The factory USB console's command list provided no direct version query for the LR2021.
+
+## LR2021 version check from RAM
+
+The reference unit ran the project's `lr2021_probe.cpp` from RAM through a local ESP-IDF 5.5.5 harness. The harness supplied GPIO, I²C and SPI operations using the ESP-IDF drivers. It loaded over native USB with esptool 5.6.0 `load-ram`, keeping the serial handle open for the report. The probe disabled LoRa TX throughout. [Espressif RAM build procedure](https://docs.espressif.com/projects/esp-idf/en/v5.5.1/esp32s3/api-reference/kconfig-reference.html).
+
+Two `GetVersion` reads at 1 MHz returned **1.24** with status `0x0721` each. The status shows a successful read in RC standby after a pin reset. GPIO7 reported four rising edges and at least four falling edges during the check. This records `BUSY` activity and leaves precise timing and IRQ routing for WDM-024. [Semtech status and version fields](https://files.seeedstudio.com/products/100039980/v2/LR20xxDatasheet_V2_2.pdf#page=120).
+
+After the RAM tests, the factory application returned to its `cmd>` prompt. A 1.5 MiB read at `0x10000` matched the verified flash backup byte for byte. The local harness and console trace are in `.pio/gate0/wio-ram-probe/`. This bench evidence covers the version-read path. Booting the project image from flash and validating RX/TX behavior are separate acceptance checks.
 
 ## Preserve USB recovery
 
