@@ -12,7 +12,7 @@ from esptool.reset import HardReset
 
 REPORT_FIELDS = re.compile(rb"\bstatus=(\w+) seconds=(\d+)\b")
 FACTORY_PROMPT = re.compile(rb"(?:^|[\r\n])cmd>")
-TRACE_PREFIXES = (b"WIO_MESHTASTIC ", b"WIO_MESHCORE ", b"WIO_RX_IRQ ", b"WIO_REARM ")
+TRACE_PREFIXES = (b"WIO_MESHTASTIC ", b"WIO_MESHCORE ", b"WIO_MESHCORE_PHY ", b"WIO_RX_IRQ ", b"WIO_REARM ")
 
 
 def observe(port, seconds):

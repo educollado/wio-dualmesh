@@ -11,6 +11,7 @@
 #include <array>
 #include <cstdio>
 #include <cstring>
+#include <Packet.h>
 
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
@@ -297,6 +298,11 @@ extern "C" void app_main()
             }
             if (arbiter.takeReceived(Network::MeshCore, frame)) {
                 record(sf8, frame, bus.lastCr);
+                mesh::Packet header;
+                header.header = frame.bytes.front();
+                std::printf("WIO_MESHCORE_PHY rx_done_us=%u length=%u cr=%u rssi_x2=%d header_type=%u route=%u\n",
+                            bus.lastRxDoneUs, static_cast<unsigned>(frame.length), bus.lastCr, frame.rssiHalfDbm,
+                            static_cast<unsigned>(header.getPayloadType()), static_cast<unsigned>(header.getRouteType()));
                 if (worker.submit(frame, {bus.lastRxDoneUs, bus.lastCr})) ++submitted;
                 else ++queueDrops;
             }
