@@ -128,6 +128,8 @@ On the Wio, two RAM builds each injected five header-error flags into the SPI re
 
 In the updated run the maximum interval between polls was 10 ms, compared with 30 ms in the baseline. The Wio received two ambient SF8 frames after the final induced error. Post-recovery SF7 was exercised in the simulated SPI tests. The two RAM runs kept LoRa TX disabled, and the factory console returned after each reset.
 
+A follow-up on the Wio used the same RAM image and recovered from five more injected header errors without reapplying the profile. After the fifth injected error, the Wio received three 26-byte SF7 copies of one reference Meshtastic message with CR 4/5. It also received a 115-byte SF8 advert with an Ed25519 signature matching the reference MeshCore node. The radio reported CR 4/5 with long interleaving for that copy. The 86-second run reported zero CRC errors, one RX timeout, and no verification queue drops. The maximum polling gap was 10.002 ms. LoRa TX stayed disabled, and the factory console returned after reset. The local trace is `.pio/gate0/wio-ram-probe/multisf-rearm-sf7-reference.log`.
+
 ## Preserve USB recovery
 
 The original flash snapshot contains a partition table at `0x8000` with a valid MD5. Its `factory` app starts at `0x10000` and spans `0x600000` bytes. The app descriptor records project `pcba_platform`, version `1` and SDK `v5.5.4-dirty`. Preserve the verified full snapshot before installing the development layout. Seeed documents the console and flash checks for its factory image. [Backup procedure](implementation-start.md#preserve-the-factory-firmware-before-development) · [Seeed factory firmware guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_factory_firmware_user_guide/).
