@@ -55,6 +55,14 @@ public:
         steps.push_back({Verify, 0, {}, verified});
     }
 
+    void expectRearm(bool verified = true)
+    {
+        steps.push_back({Write, 0x011e});
+        steps.push_back({Write, 0x0116, {0xff, 0xff, 0xff, 0xff}});
+        steps.push_back({Write, 0x020c, {0xff, 0xff, 0xff}});
+        steps.push_back({Verify, 0, {}, verified});
+    }
+
     void expectIrq(uint32_t flags)
     {
         steps.push_back({Read, 0x0117, {static_cast<uint8_t>(flags >> 24), static_cast<uint8_t>(flags >> 16),
@@ -221,12 +229,16 @@ void discardAmbiguousDetectorBadMetadataAndDamagedFrames()
     }
     f.spi.expectIrq(badHeader);
     f.spi.steps.push_back({FakeSpi::Abort});
-    f.spi.expectArm();
+    f.spi.expectRearm();
     CHECK(f.arbiter.service() == RadioEvent::RxFailed);
     ReceivedFrame frame;
     CHECK(!f.arbiter.takeReceived(Network::Meshtastic, frame));
     CHECK(!f.arbiter.takeReceived(Network::MeshCore, frame));
     CHECK(f.driver.discardedFrames() == 7);
+    f.receive(1, 0x31);
+    f.receive(2, 0x32);
+    CHECK(f.arbiter.takeReceived(Network::Meshtastic, frame) && frame.bytes[0] == 0x31);
+    CHECK(f.arbiter.takeReceived(Network::MeshCore, frame) && frame.bytes[0] == 0x32);
     CHECK(f.spi.steps.empty());
 }
 
@@ -265,9 +277,32 @@ void recoverFromRxTimeoutAcrossClockWrap()
     ++f.clock.now;
     f.spi.expectIrq(0);
     f.spi.steps.push_back({FakeSpi::Abort});
-    f.spi.expectArm();
+    f.spi.expectRearm();
     CHECK(f.arbiter.service() == RadioEvent::RxTimedOut);
     CHECK(f.arbiter.state() == RadioState::Listening);
+    CHECK(f.spi.steps.empty());
+}
+
+void reapplyProfileIfReceiveRearmFails()
+{
+    Fixture f;
+    f.spi.expectIrq(badHeader);
+    f.spi.steps.push_back({FakeSpi::Abort});
+    f.spi.expectRearm(false);
+    f.spi.expectArm();
+    CHECK(f.arbiter.service() == RadioEvent::RxFailed);
+    f.receive(2, 1);
+    f.receive(1, 2);
+    ReceivedFrame frame;
+    CHECK(f.arbiter.takeReceived(Network::MeshCore, frame) && frame.bytes[0] == 1);
+    CHECK(f.arbiter.takeReceived(Network::Meshtastic, frame) && frame.bytes[0] == 2);
+
+    f.spi.expectIrq(badHeader);
+    f.spi.steps.push_back({FakeSpi::Abort});
+    f.spi.expectRearm(false);
+    f.spi.expectArm(false);
+    CHECK(f.arbiter.service() == RadioEvent::Fault);
+    CHECK(f.arbiter.state() == RadioState::Fault);
     CHECK(f.spi.steps.empty());
 }
 
@@ -356,9 +391,10 @@ int main()
     discardAmbiguousDetectorBadMetadataAndDamagedFrames();
     restoreRxAfterCompletionAndKeepPendingRxIntact();
     recoverFromRxTimeoutAcrossClockWrap();
+    reapplyProfileIfReceiveRearmFails();
     recoverFromTxTimeoutAndPreserveOtherNetwork();
     blockTxOnInvalidProfileOrFailedRecovery();
     stopOnSpiFailureWithoutPublishingFrame();
     commandErrorWinsOverTxCompletion();
-    std::puts("LR2021 adapter: 10 simulated SPI tests passed");
+    std::puts("LR2021 adapter: 11 simulated SPI tests passed");
 }

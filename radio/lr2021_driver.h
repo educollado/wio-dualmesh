@@ -39,7 +39,8 @@ public:
     // arm a finite hardware timeout before starting any transmission.
     virtual DriverStart startTxIfIdle(Network network, const uint8_t *frame, std::size_t length, uint32_t timeoutMs) = 0;
 
-    // Cancel a timed-out operation and verify standby before any rearm.
+    // Cancel the operation with SetStandby and verify standby. Preserve the
+    // radio configuration for rearming after an RX error or timeout.
     virtual bool abortToStandby() = 0;
 };
 
@@ -65,6 +66,8 @@ private:
     enum class Phase { Listening, Receiving, Transmitting };
 
     bool armReceive() override;
+    bool clearReceiveState();
+    bool startContinuousReceive();
     RadioEvent poll() override;
     const ReceivedFrame *receivedFrame() const override;
     DriverStart tryStartTx(Network network, const uint8_t *frame, std::size_t length) override;
@@ -81,6 +84,7 @@ private:
     const Lr2021Timeouts timeouts_;
     Phase phase_ = Phase::Listening;
     bool headerSeen_ = false;
+    bool receiveProfileRetained_ = false;
     uint32_t startedMs_ = 0;
     uint32_t discardedFrames_ = 0;
     ReceivedFrame frame_{};

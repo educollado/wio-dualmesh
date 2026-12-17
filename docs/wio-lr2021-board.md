@@ -120,6 +120,14 @@ In 66 seconds the worker processed all six queued frames, including one valid si
 
 A separate local burst submitted nine signed synthetic adverts at once. The input queue accepted eight and reported one full-queue rejection. All eight accepted adverts verified, no results were dropped and the maximum polling gap was 10.001 ms. Both runs kept LoRa TX disabled and verified the factory console after reset. The burst trace is `.pio/gate0/wio-ram-probe/multisf-advert-worker-burst.log`.
 
+### Rearm after a receive error or timeout
+
+After a recoverable RX error, the driver cancels the operation and verifies standby, clears the RX FIFO and IRQ flags, then restarts continuous RX with the retained profile. If the restart fails, the driver runs the full configuration path and verifies RX mode. A failed full recovery places the arbiter in `Fault`. Boot and restoration after TX still apply the full profile. [Semtech standby and receive commands](https://files.seeedstudio.com/products/100039980/v2/LR20xxDatasheet_V2_2.pdf#page=104).
+
+On the Wio, two RAM builds each injected five header-error flags into the SPI response consumed by the driver. Recovery itself used real LR2021 SPI commands. The measured interval covered driver service from the IRQ read through RX mode verification. Full reconfiguration took 20.703–20.725 ms per sample. With the retained profile it took 7.875–7.886 ms, and the full configuration counter stayed at its initial value of one. These induced faults measure the recovery path. They do not measure RF collisions or the rate of actual header errors. Local traces are `.pio/gate0/wio-ram-probe/multisf-rearm-baseline.log` and `.pio/gate0/wio-ram-probe/multisf-rearm-retained.log`.
+
+In the updated run the maximum interval between polls was 10 ms, compared with 30 ms in the baseline. The Wio received two ambient SF8 frames after the final induced error. Post-recovery SF7 was exercised in the simulated SPI tests. The two RAM runs kept LoRa TX disabled, and the factory console returned after each reset.
+
 ## Preserve USB recovery
 
 The original flash snapshot contains a partition table at `0x8000` with a valid MD5. Its `factory` app starts at `0x10000` and spans `0x600000` bytes. The app descriptor records project `pcba_platform`, version `1` and SDK `v5.5.4-dirty`. Preserve the verified full snapshot before installing the development layout. Seeed documents the console and flash checks for its factory image. [Backup procedure](implementation-start.md#preserve-the-factory-firmware-before-development) · [Seeed factory firmware guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_factory_firmware_user_guide/).

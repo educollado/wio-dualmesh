@@ -54,17 +54,31 @@ bool Lr2021Driver::armReceive()
         return false;
     }
 
-    const auto sideConfig = static_cast<uint8_t>((side.spreadingFactor << 4) |
-                                                (side.lowDataRateOptimization << 2) | side.invertIq);
-    const uint8_t allIrqs[] = {0xff, 0xff, 0xff, 0xff};
-    const uint8_t continuousRx[] = {0xff, 0xff, 0xff};
+    const bool reuseProfile = receiveProfileRetained_;
+    receiveProfileRetained_ = false;
     frame_.length = 0;
     phase_ = Phase::Listening;
     headerSeen_ = false;
-    return bus_.prepareReceive(main) && bus_.writeCommand(clearRxFifo, nullptr, 0) &&
-           bus_.writeCommand(clearIrq, allIrqs, sizeof(allIrqs)) && bus_.writeCommand(setSideConfig, &sideConfig, 1) &&
-           bus_.writeCommand(setSideSyncWord, &side.syncWord, 1) &&
-           bus_.writeCommand(setRx, continuousRx, sizeof(continuousRx)) && bus_.verifyReceiveMode();
+    if (reuseProfile && clearReceiveState() && startContinuousReceive()) {
+        return true;
+    }
+
+    const auto sideConfig = static_cast<uint8_t>((side.spreadingFactor << 4) |
+                                                (side.lowDataRateOptimization << 2) | side.invertIq);
+    return bus_.prepareReceive(main) && clearReceiveState() && bus_.writeCommand(setSideConfig, &sideConfig, 1) &&
+           bus_.writeCommand(setSideSyncWord, &side.syncWord, 1) && startContinuousReceive();
+}
+
+bool Lr2021Driver::clearReceiveState()
+{
+    const uint8_t allIrqs[] = {0xff, 0xff, 0xff, 0xff};
+    return bus_.writeCommand(clearRxFifo, nullptr, 0) && bus_.writeCommand(clearIrq, allIrqs, sizeof(allIrqs));
+}
+
+bool Lr2021Driver::startContinuousReceive()
+{
+    const uint8_t continuousRx[] = {0xff, 0xff, 0xff};
+    return bus_.writeCommand(setRx, continuousRx, sizeof(continuousRx)) && bus_.verifyReceiveMode();
 }
 
 DriverStart Lr2021Driver::tryStartTx(Network network, const uint8_t *frame, std::size_t length)
@@ -181,7 +195,11 @@ RadioEvent Lr2021Driver::discardFrame()
 
 RadioEvent Lr2021Driver::abort(RadioEvent event)
 {
-    return bus_.abortToStandby() ? event : RadioEvent::Fault;
+    if (!bus_.abortToStandby()) {
+        return RadioEvent::Fault;
+    }
+    receiveProfileRetained_ = phase_ != Phase::Transmitting;
+    return event;
 }
 
 const ReceivedFrame *Lr2021Driver::receivedFrame() const
