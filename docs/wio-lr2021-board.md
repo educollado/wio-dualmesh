@@ -112,6 +112,14 @@ A local RAM harness recorded the LR2021 preamble, header and `RX_DONE` flags on 
 
 No CRC or header errors were reported. The trace recorded one RX timeout and zero trace buffer overflows. The nominal SPI polling interval was 10 ms and the observed maximum rose to 150 ms around the synchronous MeshCore signature verification. Move verification out of the receive loop before using this harness to measure closely spaced packet loss. LoRa TX stayed disabled, and the factory console returned after reset. The local trace is `.pio/gate0/wio-ram-probe/multisf-rx-timing.log`.
 
+### Verify MeshCore signatures in the background
+
+The RAM harness now gives the radio task higher priority than the [ESP-IDF advert verifier](../integration/meshcore-advert/freertos_advert_worker.cpp) on the same core. The radio task copies SF8 frames and reception metadata into a queue and collects verification results without waiting. The input and result queues each hold eight items. The harness counts a full input queue and the worker counts a full result queue. Radio ownership stays with the arbiter.
+
+In 66 seconds the worker processed all six queued frames, including one valid signed advert received over the air and three valid synthetic adverts submitted locally. Verification took up to 140.2 ms of elapsed time. The maximum polling gap was 10 ms through those checks and 30 ms over the whole run, with the longer gap first reported after a header error, when the submitted and completed counts were already equal. The previous synchronous harness reached 150 ms around verification. Both worker queues recorded zero drops in this run. The signed on-air advert did not match the reference node. The local trace is `.pio/gate0/wio-ram-probe/multisf-advert-worker.log`.
+
+A separate local burst submitted nine signed synthetic adverts at once. The input queue accepted eight and reported one full-queue rejection. All eight accepted adverts verified, no results were dropped and the maximum polling gap was 10.001 ms. Both runs kept LoRa TX disabled and verified the factory console after reset. The burst trace is `.pio/gate0/wio-ram-probe/multisf-advert-worker-burst.log`.
+
 ## Preserve USB recovery
 
 The original flash snapshot contains a partition table at `0x8000` with a valid MD5. Its `factory` app starts at `0x10000` and spans `0x600000` bytes. The app descriptor records project `pcba_platform`, version `1` and SDK `v5.5.4-dirty`. Preserve the verified full snapshot before installing the development layout. Seeed documents the console and flash checks for its factory image. [Backup procedure](implementation-start.md#preserve-the-factory-firmware-before-development) · [Seeed factory firmware guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_factory_firmware_user_guide/).
