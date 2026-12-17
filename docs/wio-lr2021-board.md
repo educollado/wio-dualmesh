@@ -130,6 +130,28 @@ In the updated run the maximum interval between polls was 10 ms, compared with 3
 
 A follow-up on the Wio used the same RAM image and recovered from five more injected header errors without reapplying the profile. After the fifth injected error, the Wio received three 26-byte SF7 copies of one reference Meshtastic message with CR 4/5. It also received a 115-byte SF8 advert with an Ed25519 signature matching the reference MeshCore node. The radio reported CR 4/5 with long interleaving for that copy. The 86-second run reported zero CRC errors, one RX timeout, and no verification queue drops. The maximum polling gap was 10.002 ms. LoRa TX stayed disabled, and the factory console returned after reset. The local trace is `.pio/gate0/wio-ram-probe/multisf-rearm-sf7-reference.log`.
 
+## Build and run the receive-only RAM bench (WDM-032)
+
+Build the [pinned MeshCore baseline](upstream-compatibility.md#gate-0-source-checkouts-wdm-002-wdm-003-wdm-005) first. It supplies the MeshCore packet parser and rweather/Crypto 0.4.0. Use an activated ESP-IDF 5.5.5 environment for the ESP32-S3 build and esptool 5.6.0 for the RAM image and USB runner. Run the following from the project root and set `--port` for the connected reference Wio. The runner expects the original Seeed `cmd>` console after reset.
+
+```sh
+bench_build="$PWD/.pio/gate0/wio-rx-bench"
+cmake -S integration/wio-rx-bench -B "$bench_build" -G Ninja \
+  -DIDF_TARGET=esp32s3 -DSDKCONFIG="$bench_build/sdkconfig" \
+  -DWIO_RX_TEST_INJECTIONS=OFF
+cmake --build "$bench_build" --target wio_rx_bench.elf
+python -m esptool --chip esp32s3 elf2image \
+  --output "$bench_build/wio_rx_bench.bin" "$bench_build/wio_rx_bench.elf"
+python scripts/run-wio-rx-bench.py "$bench_build/wio_rx_bench.bin" \
+  --port /dev/ttyACM0 --seconds 30
+```
+
+The runner uses `load-ram`, keeps the USB handle open and resets the board in its cleanup path. The bench allows only receive-side radio operations and refuses to compile with the ESP-IDF flash application configuration. By default it listens for ambient traffic and reports radio counters and signature totals. To reproduce the fault test, configure with `-DWIO_RX_TEST_INJECTIONS=ON`, rebuild and run for at least 12 seconds. Look for five successful `WIO_REARM` samples and `synthetic_valid=3`. The injection alters the IRQ value passed to the driver, then exercises the real SPI rearm. Synthetic adverts are submitted locally to the verification worker.
+
+For a reference-node run, configure with `-DWIO_RX_REFERENCE_HEADER=/absolute/path/to/local/identities.h`, keeping that file under `.pio/` or outside the checkout. The header defines `referenceKey` as a 32-byte MeshCore public key or a null `const uint8_t *`, and `referenceMeshtasticNode` as a `uint32_t` public node number or zero. The bench emits per-packet metadata for configured reference matches without printing a public key or message payload. Clear the setting with `-DWIO_RX_REFERENCE_HEADER=` for a general bench image.
+
+Both builds from this source ran for 12 seconds on the reference Wio and returned to the factory console. The passive run observed two preamble flags and no complete frames. The injection run verified all three synthetic adverts and recovered from all five injected header errors in 7.822–7.833 ms per sample. Its maximum gap between radio polls was 10.001 ms, with zero trace or verification queue drops. The local logs are `.pio/gate0/wio-rx-bench/passive.log` and `.pio/gate0/wio-rx-bench/injections.log`.
+
 ## Preserve USB recovery
 
 The original flash snapshot contains a partition table at `0x8000` with a valid MD5. Its `factory` app starts at `0x10000` and spans `0x600000` bytes. The app descriptor records project `pcba_platform`, version `1` and SDK `v5.5.4-dirty`. Preserve the verified full snapshot before installing the development layout. Seeed documents the console and flash checks for its factory image. [Backup procedure](implementation-start.md#preserve-the-factory-firmware-before-development) · [Seeed factory firmware guide](https://wiki.seeedstudio.com/wio_lr2021_dev_kit_factory_firmware_user_guide/).
