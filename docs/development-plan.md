@@ -162,6 +162,16 @@ runs the same command and a source whitespace check on pull requests and
 pushes to `main`. These checks work from a clean checkout without PlatformIO
 or hardware.
 
+The [airtime checkpoint contract](../radio/airtime_checkpoint.h) covers the
+clock and durable budget part of WDM-011. The arbiter's future scheduler
+uses the same sub-band identifier for both protocols and establishes an
+upper-bound airtime reservation before RF TX. A checkpoint expires only with
+a valid storage record, the same accounting window and a monotonic clock
+whose continuity can be proven. Missing or uncertain storage, a changed
+window and an unknown or backwards clock return `Block` in the host checks.
+Those checks use synthetic windows and a fake store. Configuration
+transactions, regional admission and real storage remain separate tasks.
+
 The arbiter keeps one bounded RX and TX slot per
 network. The adapter handles split and combined RX IRQs, maps the main and
 side detectors to their configured networks, and checks CRC and FIFO length

@@ -12,3 +12,7 @@ for test in radio_arbiter_test lr2021_driver_test; do
         -o "$build_dir/$test"
     "$build_dir/$test"
 done
+
+"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -pedantic -I "$root/radio" \
+    "$root/tests/airtime_checkpoint_test.cpp" -o "$build_dir/airtime_checkpoint_test"
+"$build_dir/airtime_checkpoint_test"
