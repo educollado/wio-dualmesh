@@ -1,0 +1,25 @@
+name: Host tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  radio:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Check source whitespace
+        run: |
+          git diff --check "$(git hash-object -t tree /dev/null)" HEAD -- .github/workflows integration radio scripts tests
+
+      - name: Build and test radio on the host
+        run: scripts/test-radio-arbiter

@@ -157,7 +157,12 @@ Owners: radio for 037–040; scheduler for 041–048. Host tests use fakes; only
 the radio track touches hardware. Final interoperability is checked in gate 5.
 
 Run `scripts/test-radio-arbiter` with a C++17 compiler for the arbiter and
-LR2021 simulated SPI tests. The arbiter keeps one bounded RX and TX slot per
+LR2021 simulated SPI tests. The [Host tests workflow](../.github/workflows/host-tests.yml)
+runs the same command and a source whitespace check on pull requests and
+pushes to `main`. These checks work from a clean checkout without PlatformIO
+or hardware.
+
+The arbiter keeps one bounded RX and TX slot per
 network. The adapter handles split and combined RX IRQs, maps the main and
 side detectors to their configured networks, and checks CRC and FIFO length
 before publishing a frame. A congested RX slot keeps the older frame and
