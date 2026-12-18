@@ -177,7 +177,7 @@ trial,meshtastic_start_min_us,meshtastic_start_max_us,meshtastic_end_min_us,mesh
 synthetic,0,10,90,100,50,60,130,140,yes,no
 ```
 
-The synthetic row produces 30–50 µs of overlap and is a check of the calculation. The Wio stays in receive-only mode during the measurement, and MeshCore test messages go only to the authorized direct contact.
+The synthetic row produces 30–50 µs of overlap. The host workflow runs `python3 tests/measure_tx_overlap_test.py` to check the three overlap classifications and reject ambiguous or invalid CSV input. The Wio stays in receive-only mode during the measurement, and MeshCore test messages go only to the authorized direct contact.
 
 ## Preserve USB recovery
 

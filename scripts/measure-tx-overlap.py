@@ -31,6 +31,9 @@ def overlap_bounds(first, second):
 
 def analyze(source, output):
     rows = csv.DictReader(source)
+    columns = rows.fieldnames or []
+    if len(set(columns)) != len(columns):
+        raise ValueError("CSV contains duplicate column names")
     fields = ["trial", "classification", "overlap_min_us", "overlap_max_us", "meshtastic_rx", "meshcore_rx"]
     results = csv.DictWriter(output, fieldnames=fields)
     results.writeheader()

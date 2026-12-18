@@ -23,3 +23,6 @@ jobs:
 
       - name: Build and test radio on the host
         run: scripts/test-radio-arbiter
+
+      - name: Test overlap classification
+        run: python3 tests/measure_tx_overlap_test.py
