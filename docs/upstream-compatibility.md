@@ -209,6 +209,12 @@ warnings. The image passed `esptool image-info` validation.
 Two builds reported identical memory use and different application image
 hashes. Bit-for-bit reproducibility remains open.
 
+`esptool image-info` confirmed that the saved link-probe application embeds
+the wall-clock compilation date and time in its ESP-IDF app descriptor. The
+pinned Meshtastic build script also derives `BUILD_EPOCH` from local midnight
+on the build day. These are separate inputs to control when making the link
+probe reproducible across build times. [Meshtastic build flags](https://raw.githubusercontent.com/meshtastic/firmware/65961e2cd524f1746e855357c1991a9d3f639892/bin/platformio-custom.py) · [ESP-IDF reproducible builds](https://docs.espressif.com/projects/esp-idf/en/v5.5.1/esp32s3/api-guides/reproducible-builds.html).
+
 The ELF symbol table contains the original Meshtastic entry points, NimBLE
 and RadioLib code, the MeshCore dispatcher and the disabled radio adapter.
 Disassembly of Arduino's `loopTask` shows both entry point calls resolve to

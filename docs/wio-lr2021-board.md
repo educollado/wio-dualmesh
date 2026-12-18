@@ -152,6 +152,8 @@ For a reference-node run, configure with `-DWIO_RX_REFERENCE_HEADER=/absolute/pa
 
 Both builds from this source ran for 12 seconds on the reference Wio and returned to the factory console. The passive run observed two preamble flags and no complete frames. The injection run verified all three synthetic adverts and recovered from all five injected header errors in 7.822–7.833 ms per sample. Its maximum gap between radio polls was 10.001 ms, with zero trace or verification queue drops. The local logs are `.pio/gate0/wio-rx-bench/passive.log` and `.pio/gate0/wio-rx-bench/injections.log`.
 
+The RAM bench enables ESP-IDF reproducible builds in `sdkconfig.defaults`. Start with a new build directory to apply this default if a generated `sdkconfig` already exists. Two clean passive builds in different output directories on the same host produced identical ELF and RAM images. The builds used ESP-IDF 5.5.5, GCC 14.2.0 and esptool 5.6.0 with the same source and tool installations. One image ran in receive-only mode on the Wio for 12 seconds and returned to the factory console. The passive window contained no complete frames. The local outputs are `.pio/gate0/wio-rx-repro-a/` and `.pio/gate0/wio-rx-repro-b/`. [ESP-IDF reproducible builds](https://docs.espressif.com/projects/esp-idf/en/v5.5.1/esp32s3/api-guides/reproducible-builds.html).
+
 ### Observe transmission timing over USB (WDM-035)
 
 The host opened separate USB connections to the Wio and both reference nodes. The MeshCore USB-to-serial adapter initially returned an I/O error and became readable after reconnecting it. On Meshtastic, the host queued one short test packet with hop limit zero using the serial API. The sender reported `Started Tx` and `Completed sending` with the same packet ID that the Wio received on SF7. The two log lines arrived about 160 ms apart on the host. This establishes packet correlation and a working transmitter-side event source for Meshtastic. For an overlap measurement, compare both transmitter intervals on a common time base with known timing uncertainty.
@@ -163,6 +165,19 @@ A read-only follow-up on the MeshCore USB port showed the ESP32-S3 booting from 
 After the operator disconnected the phone app, the host paired with the sender over Bluetooth. The Companion protocol returned the expected node identity and a unique chat contact matching the supplied recipient public key. The host requested one encrypted contact message and the firmware reported it queued with a direct route. Approximately 500 ms after receiving that BLE response, the host logged a 22-byte SF8 frame with CR 4/8 and the direct text type and route. An SF8 frame with an ACK header followed. The Wio recorded frame length, radio metadata and public header fields only. Those observations correlate the RF traffic with the send request without attributing the encrypted payload or the ACK independently. The BLE response acknowledges queueing, so the trial still lacks a transmitter-side MeshCore RF start timestamp. The local traces are `.pio/gate0/overlap/meshcore-ble-direct-tx.log` and `.pio/gate0/overlap/wio-ble-direct.log`.
 
 The operator confirmed that the destination's direct chat displayed the test text `Wio`. This confirms end-to-end delivery to the intended contact. The observation supplies no transmitter-side RF timing for the overlap measurement.
+
+### Classify measured overlap (WDM-035)
+
+The Heltec V3 Companion build assigns GPIO35 to its TX LED. The radio wrapper turns it on before asking the radio to transmit and turns it off after processing completion or failure. An optical trace of the LED is a candidate timing source with the original firmware. First validate it in isolated sends and bound the radio-command delay, completion delay and video sampling uncertainty. Record both transmitters on a common time base. BLE queue confirmations and the Wio's receive IRQs can correlate events with a test send. They do not establish the RF interval of a missing transmission. [Heltec V3 board flags](https://raw.githubusercontent.com/meshcore-dev/MeshCore/companion-v1.19.0/variants/heltec_v3/platformio.ini) · [RadioLib TX wrapper](https://raw.githubusercontent.com/meshcore-dev/MeshCore/companion-v1.19.0/src/helpers/radiolib/RadioLibWrappers.cpp) · [ESP32 TX LED hooks](https://raw.githubusercontent.com/meshcore-dev/MeshCore/companion-v1.19.0/src/helpers/ESP32Board.h).
+
+Use `python3 scripts/measure-tx-overlap.py trials.csv` when both transmitters have calibrated edge bounds on that common time base. Use integer microseconds for every edge. Record the Wio outcome for each reference packet as `yes`, `no` or `unknown`. A lost packet can be counted only when the corresponding transmission is independently established and the Wio observation covers it. The script reports minimum and maximum possible overlap, with `indeterminate` when the bounds allow both overlap and separation.
+
+```csv
+trial,meshtastic_start_min_us,meshtastic_start_max_us,meshtastic_end_min_us,meshtastic_end_max_us,meshcore_start_min_us,meshcore_start_max_us,meshcore_end_min_us,meshcore_end_max_us,meshtastic_rx,meshcore_rx
+synthetic,0,10,90,100,50,60,130,140,yes,no
+```
+
+The synthetic row produces 30–50 µs of overlap and is a check of the calculation. The Wio stays in receive-only mode during the measurement, and MeshCore test messages go only to the authorized direct contact.
 
 ## Preserve USB recovery
 
