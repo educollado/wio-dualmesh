@@ -24,6 +24,10 @@ remains to be selected. Reference builds are tracked in the
   MeshCore protocol sources and the Orson Peters Ed25519 implementation with
   its separate permissive notice. [MeshCore license](https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/license.txt)
   · [Ed25519 license](https://github.com/meshcore-dev/MeshCore/blob/a2921870ce519bc05db29e1a8aa6d717ba19624c/lib/ed25519/license.txt).
+- The MeshCore advert verifier also uses rweather/Crypto 0.4.0 for Ed25519
+  verification. Its MIT-licensed source is pinned in the host workflow to
+  `61e84b220fc8dfe83c2e04716d0fa88cfaddadf6`. Copyright © 2015 Southern Storm
+  Software, Pty Ltd. for the Ed25519 implementation. [Crypto source and notice](https://github.com/rweather/arduinolibs/blob/61e84b220fc8dfe83c2e04716d0fa88cfaddadf6/libraries/Crypto/Ed25519.cpp).
 - The probe uses Meshtastic's RadioLib pin
   `5878f990bdb4c95c75494a21562c0c5a49659c6f` and its Crypto pin
   `9ceb213b3967246ade4394a8ba8895dddffb4366`. The Arduino dependencies compile

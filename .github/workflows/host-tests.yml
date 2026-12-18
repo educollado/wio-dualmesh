@@ -26,3 +26,30 @@ jobs:
 
       - name: Test overlap classification
         run: python3 tests/measure_tx_overlap_test.py
+
+  meshcore-advert:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Check out pinned MeshCore
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: meshcore-dev/MeshCore
+          ref: a2921870ce519bc05db29e1a8aa6d717ba19624c
+          path: .pio/ci-deps/meshcore
+          persist-credentials: false
+
+      - name: Check out pinned rweather Crypto 0.4.0
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: rweather/arduinolibs
+          ref: 61e84b220fc8dfe83c2e04716d0fa88cfaddadf6
+          path: .pio/ci-deps/arduinolibs
+          persist-credentials: false
+
+      - name: Build and test MeshCore advert verification
+        run: scripts/test-meshcore-advert .pio/ci-deps/meshcore .pio/ci-deps/arduinolibs/libraries/Crypto
