@@ -45,6 +45,7 @@ variant="$meshtastic/variants/esp32s3/dualmesh-link-probe"
 sources="$meshtastic/src/dualmesh_link_probe"
 mkdir -p "$variant" "$sources/helpers"
 link_input "$root/integration/link-probe/platformio.ini" "$variant/platformio.ini"
+link_input "$root/integration/link-probe/build-epoch.py" "$variant/build-epoch.py"
 link_input "$root/integration/link-probe/probe.cpp" "$sources/probe.cpp"
 for source in Dispatcher Identity Mesh Packet Utils; do
     link_input "$meshcore/src/$source.cpp" "$sources/$source.cpp"
@@ -57,5 +58,8 @@ for source in ArduinoHelpers.h SimpleMeshTables.h StaticPoolPacketManager.h Stat
 done
 link_input "$meshcore/lib/ed25519" "$sources/ed25519"
 
+# The probe identifies a pinned input rather than the day the build ran.
+SOURCE_DATE_EPOCH=$(git -C "$meshtastic" show -s --format=%ct HEAD)
+export SOURCE_DATE_EPOCH
 "$pio" run -d "$meshtastic" -e dualmesh-link-probe -j "${PIO_JOBS:-6}" \
     2>&1 | tee "$work_dir/dualmesh-link-probe.log"
