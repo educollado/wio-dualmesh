@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 namespace dualmesh {
 
@@ -55,6 +56,18 @@ inline AirtimeRecovery recoverAirtimeCheckpoint(const AirtimeWindow &window, Air
         return AirtimeRecovery::Block;
     }
     return now.elapsedUs < checkpoint.expiresAtUs ? AirtimeRecovery::RetainCharge : AirtimeRecovery::Expired;
+}
+
+// Compute the new aggregate charge for one sub-band with a caller-supplied
+// limit. The caller owns clock recovery and durable reservation before TX.
+inline std::optional<uint64_t> airtimeChargeAfterReservation(const AirtimeWindow &window, uint64_t limitUs,
+                                                            uint64_t chargedUs, uint64_t frameUs)
+{
+    if (limitUs == 0 || limitUs > window.durationUs || chargedUs > limitUs || frameUs == 0 ||
+        frameUs > limitUs - chargedUs) {
+        return std::nullopt;
+    }
+    return chargedUs + frameUs;
 }
 
 } // namespace dualmesh

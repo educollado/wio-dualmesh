@@ -172,6 +172,20 @@ window and an unknown or backwards clock return `Block` in the host checks.
 Those checks use synthetic windows and a fake store. Configuration
 transactions, regional admission and real storage remain separate tasks.
 
+WDM-042 has host coverage for the nominal LR2021 airtime of explicit-header
+SF7/SF8 frames at 62.5 kHz with LDRO off. The estimate uses the configured TX
+preamble, coding rate, interleaver and CRC, plus the full sync sequence.
+Short-interleaver results agree with the pinned RadioLib calculation.
+Long-interleaver vectors follow Semtech's separate symbol count and retain
+the final chip (16 µs at this bandwidth) for conservative rounding.
+[Pinned RadioLib reference](https://github.com/jgromes/RadioLib/blob/5878f990bdb4c95c75494a21562c0c5a49659c6f/src/modules/LR11x0/LR_common.cpp)
+· [Semtech LR20xx reference](https://github.com/Lora-net/SWL2001/blob/master/lbm_lib/smtc_modem_core/radio_drivers/lr20xx_driver/src/lr20xx_radio_lora.c).
+
+Host tests also charge both profiles to the same synthetic sub-band limit
+in both orders. WDM-046 still requires selection of the approved regional
+window and integration with the TX path. Verify the estimates against actual
+LR2021 transmission duration before using them for release acceptance.
+
 The arbiter keeps one bounded RX and TX slot per
 network. The adapter handles split and combined RX IRQs, maps the main and
 side detectors to their configured networks, and checks CRC and FIFO length
